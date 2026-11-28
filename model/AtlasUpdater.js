@@ -49,8 +49,13 @@ export const RUNTIME_SKIP_IDS = new Set(['nanoka:gi:tower', 'nanoka:gi:leyline']
 /** 前瞻源频道：提供比玉璃多一期的内容（月亮网深渊/剧诗、强度研究院危战） */
 export const PREVIEW_CHANNEL_IDS = ['lunaris:gi:tower', 'lunaris:gi:rolecombat', 'gensri:gi:stygian']
 
-/** 口径依赖的辅助页：剧诗幕内血量要用玉璃自己的成长曲线表（单文件，很小） */
-export const UTILITY_CHANNEL_IDS = ['alioth:gi:grow-curves']
+/**
+ * 口径依赖的辅助页：不参与内容索引，只为补字段
+ * - `alioth:gi:grow-curves`：剧诗「幕内血量」要用玉璃自己的成长曲线表（单文件，很小）
+ * - `lunaris:gi:leyline`：危战期名兜底 —— 玉璃的 stygian 期没有名字，强度研究院只覆盖 6.7 以后，
+ *   5.7~6.4 的期名只在月亮网的期表里（`model/HesperidesPreview.js` 的 `buildLeylineNames`）
+ */
+export const UTILITY_CHANNEL_IDS = ['alioth:gi:grow-curves', 'lunaris:gi:leyline']
 
 /* ============================================================
  *  抓取范围
@@ -77,12 +82,13 @@ async function loadChannelTable () {
 }
 
 /**
- * 运行时抓取范围：nanoka 全部频道（gi 深渊/危战除外）+ 玉璃终局频道 + 前瞻源
+ * 运行时抓取范围：nanoka 全部频道（gi 深渊/危战除外）+ 玉璃终局频道 + 前瞻源 + 口径辅助页
  *
  * - `nanoka:gi:tower` / `nanoka:gi:leyline` 停抓：gi 挑战页固定读玉璃（`CHALLENGE_PAGE_MAP`），
  *   这两页没有消费路径；月名与日期同源错位，留着只会让人误以为有超前数据。
  * - 保留 `nanoka:gi:rolecombat`：miao-plugin 的剧诗练度统计直接读它的 manifest 与记录。
  * - 前瞻源：月亮网（深渊/剧诗）、强度研究院（危战）提供「比玉璃多一期」的内容，见 `model/HesperidesPreview.js`。
+ * - 口径辅助页：成长曲线（剧诗幕内血量）、月亮网危战期表（5.7~6.4 期名兜底）。
  * 来源两级：子模块 registry（权威）→ 产物 `manifest.json` 的 channels 键（有产物时够用）。
  * @returns {Promise<object[]>}
  */

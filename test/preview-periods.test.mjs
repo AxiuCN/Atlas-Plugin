@@ -114,6 +114,19 @@ console.log('\n=== ⑥ 危战：以「版本号」为身份键（强度研究院
     .map((entry) => String(entry.id))
   check('危战预告 = 强度研究院里主表没有的版本', JSON.stringify(previewOf(leyline).map((p) => p.previewRecordId)) === JSON.stringify(expected), expected.join(','))
   check('危战预告版本都不在主表版本集合里', previewOf(leyline).every((p) => p.version && !mainVersions.has(p.version)))
+  // 期名两条来源：强度研究院 6.7+ 优先，月亮网 5.7~6.4 兜底（玉璃期本身没有名字）
+  const nameOf = (source, page) => new Map((getHesperidesPeriodPage('gi', source, page) || [])
+    .map((entry) => [String(entry.version || ''), String(entry.name || '')]).filter(([, name]) => name))
+  const gensriNames = nameOf('gensri', 'stygian')
+  const lunarisNames = nameOf('lunaris', 'leyline')
+  const named = mainOf(leyline).filter((p) => p.version && (gensriNames.has(String(p.version)) || lunarisNames.has(String(p.version))))
+  check('危战期名按「强度研究院优先、月亮网兜底」合并',
+    named.length > 0 && named.every((p) => p.name === (gensriNames.get(String(p.version)) || lunarisNames.get(String(p.version)))),
+    `${named.length} 期有名字`)
+  const lunarisOnly = named.filter((p) => lunarisNames.has(String(p.version)) && !gensriNames.has(String(p.version)))
+  check('月亮网独有的危战期名能进主表（5.7~6.4）',
+    lunarisOnly.length > 0 && lunarisOnly.every((p) => p.name === lunarisNames.get(String(p.version))),
+    `${lunarisOnly.length} 期靠月亮网`)
 }
 
 console.log('\n=== ⑦ 末日幻影：以「期 id」为身份键（nanoka） ===')
