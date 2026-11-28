@@ -27,7 +27,7 @@ const deepCache = new Map()
 /** 变体缓存：filePath → 变体数组（同一条目可能被页面与终局重复取用） */
 const variantCache = new Map()
 
-/** 三个索引缓存所属的 map 对象：图鉴数据重载后 map.json 换新，缓存随之作废 */
+/** 三个索引缓存所属的索引对象：图鉴数据重载后 Hesperides 索引对象换新，缓存随之作废 */
 let cacheMap = null
 
 /**
@@ -82,7 +82,7 @@ function monsterRecords (gameId) {
 }
 
 /**
- * 浅索引：map.json record 键 → 条目
+ * 浅索引：Hesperides `monster` 页 `entries` 键 → 条目
  * @param {string} gameId
  * @returns {Map<string, {recordId:string,name:string,filePath:string}>}
  */

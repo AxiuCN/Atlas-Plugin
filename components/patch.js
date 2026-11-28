@@ -84,7 +84,9 @@ export function loadDataPatch (relPath) {
 }
 
 /**
- * 读取索引补丁（resources/patch/map.json，结构同 data/map.json）
+ * 读取索引补丁（resources/patch/map.json）
+ *
+ * 结构沿用旧后端的 `games.<game>.locales.<lang>.pages.<page>.records`，由 `mergePatch()` 映射到合成索引。
  * @returns {object|null}
  */
 export function loadMapPatch () {

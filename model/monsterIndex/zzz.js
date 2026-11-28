@@ -1,7 +1,7 @@
 /**
  * 绝区零怪物归一化
  *
- * 数据形态：`detail.id` 是图鉴条目 id（map.json 键即它），`detail.monster_id` 是代表变体 id，
+ * 数据形态：`detail.id` 是图鉴条目 id（索引的 `entries` 键即它），`detail.monster_id` 是代表变体 id，
  * `detail.monster_info` 是「战斗实体 id → 信息」的对象（全 306 条共 655 个变体），
  * 每个变体带 `element`（0/1 标记，值为 1 的即该怪弱点属性）、`tag`（族群标签）、`type`、
  * `stats`（基础数值 + 各类抗性 `*_damage_res`）、`curves`（各等级成长曲线，100 级）。

@@ -14,7 +14,7 @@ import { loadRecord } from '../AtlasService.js'
 /** @type {Map<number, Map<number, object>>|null} 组 → 等级 → 比率 */
 let cache = null
 
-/** cache 所属的 map 对象：图鉴数据重载后 map.json 换新，等级表随之重读 */
+/** cache 所属的索引对象：图鉴数据重载后 Hesperides 索引对象换新，等级表随之重读 */
 let cacheMap = null
 
 /**

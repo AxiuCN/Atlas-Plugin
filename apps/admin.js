@@ -102,7 +102,7 @@ export class AtlasAdmin extends plugin {
         await e.reply('[Atlas] 图鉴数据已初始化且完整，无需重复抓取', false)
         return true
       }
-      // map.json 存在但数据异常（上次超时/崩溃残留），自动允许重新初始化
+      // 索引存在但数据异常（上次超时/崩溃残留），自动允许重新初始化
       logger?.warn('[Atlas][管理] 检测到数据不完整（上次可能异常中断），自动重新初始化')
       await e.reply('[Atlas] 检测到上次初始化未完整完成，自动重新抓取...', false)
     }

@@ -40,7 +40,7 @@ import { resetHesperidesRecordCache } from './HesperidesRepository.js'
 // 记录读取已迁到 AtlasRepository；这里保留原调用路径并转出（外部 import 方无需改动）
 export { loadRecord, loadRawRecord, resolveRecordImage }
 
-/** @type {object|null} map.json 内容 */
+/** @type {object|null} Hesperides 合成索引 */
 let mapCache = null
 
 /** @type {Map<string, Array>} gameId → flatRecords */
@@ -100,7 +100,7 @@ const SOURCE_RANK = { name: 0, fulltext: 1, file: 2 }
  * ============================================================ */
 
 /**
- * 加载 map.json 并构建搜索索引
+ * 读取 Hesperides 产物并构建搜索索引
  * 只在首次调用时加载，后续使用缓存
  *
  * 多形态角色（主角 / 同族变体）按属性派生变体名（见 components/protagonist.js），
@@ -263,7 +263,7 @@ function ensureIndex () {
           nameMatch: normalizeForMatch(indexName),
           pageKey,
           pageTitle,
-          // 索引层只有 map.json 的 rarity 标签（数值派生的目录名），按页面档位归一到 S/A/B/C
+          // 索引层只有产物里的 rarity 标签（数值派生的目录名，索引补丁可改），按页面档位归一到 S/A/B/C
           rarity: gameId === 'zzz' ? zzzRank(record.rarity, pageKey) : (record.rarity || ''),
           recordId,
           filePath: record.path,
@@ -513,7 +513,8 @@ export function search (gameId, keyword) {
  * ============================================================ */
 
 /**
- * 去掉 map.json 去重后缀 __N * @param {string} value
+ * 去掉索引条目名的去重后缀 `__N`
+ * @param {string} value
  * @returns {string}
  */
 function stripDuplicateSuffix (value = '') {
@@ -523,7 +524,7 @@ function stripDuplicateSuffix (value = '') {
 /**
  * 为每条记录生成匹配别名 Set
  * 包含：record.name、record.id、stripDuplicateSuffix(name)、basename、带后缀移除的basename
- * @param {object} record — map.json 中的 record 对象
+ * @param {object} record — 索引条目
  * @returns {Set<string>}
  */
 function buildEntryAliases (record) {
@@ -540,7 +541,7 @@ function buildEntryAliases (record) {
 /**
  * 多形态族条目别名：非族名归属形态不再挂族名本身
  * （旅行者的元素形态不挂「旅行者」、三月七·巡猎不挂「三月七」，避免整族同分抢首条）
- * @param {object} record — map.json record
+ * @param {object} record — 索引条目
  * @param {boolean} isFamilyOwner — 是否为保留族名的形态
  * @returns {Set<string>}
  */
@@ -725,13 +726,13 @@ export function resolveEntryPageKey (gameId, keyword) {
  * 失效分三类，**新增缓存必须归入其中一类**，否则会出现「更新成功但该模块仍按旧数据渲染」：
  * ① 显式失效（本函数直接清）：本模块 map / index / record / text 四份、补丁缓存（clearPatchCache）、
  *    LINK 索引与参数表（reloadLinkIndex）、素材索引（resetItemAssetCache）、miao 参数名（clearMiaoParamCache）
- * ② map 对象身份失效：持有 map 引用并判 `cacheMap === map` 的模块（itemIndex/gi·hsr·zzz、
+ * ② 索引对象身份失效：持有索引引用并判 `cacheMap === map` 的模块（itemIndex/gi·hsr·zzz、
  *    monsterIndex/index·levelTable）——下面换新 map 对象即自动作废
  * ③ 无需失效（有意为之，不要顺手加进来）：monsterIndex/curve 读的是插件自有资源
  *    `resources/data/gi-monster-curve.json`；AtlasUpdater 的版本 / 完整性检查每次现读不缓存；
  *    blacklist 读的 `blacklist.yaml` 与图鉴数据无关
  *
- * @throws map.json 缺失或损坏时抛错（调用方自行兜底：启动编排与 #图鉴初始化 都已 try/catch）
+ * @throws Hesperides 索引缺失或损坏时抛错（调用方自行兜底：启动编排与 #图鉴初始化 都已 try/catch）
  */
 export function reloadIndex () {
   mapCache = null
@@ -748,7 +749,7 @@ export function reloadIndex () {
 }
 
 /**
- * 获取 map.json 缓存（供外部模块复用，避免重复解析）
+ * 获取索引缓存（供外部模块复用，避免重复构建）
  * @returns {object}
  */
 export function loadMap () {

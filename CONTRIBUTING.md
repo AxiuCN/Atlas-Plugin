@@ -57,7 +57,7 @@ Atlas-Plugin/
 ├── config/           # config.yaml.example（入库）+ config.yaml / alias/（运行时，git-ignored）
 ├── defSet/ + guoba/  # 锅巴配置模板与 schema
 ├── test/             # 回归套件（入库）
-└── tool/             # Hesperides（引擎子模块）；nanoka-atlas-backend 是已退役引擎的残留目录，等清理
+└── tool/             # Hesperides（引擎子模块）；旧引擎 nanoka-atlas-backend 只剩 README（迁移记录），清理由 2026-12-31 到期的临时机制收尾
 ```
 
 ### 新文件放哪里：四步判据

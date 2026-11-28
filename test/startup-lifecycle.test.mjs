@@ -1,7 +1,7 @@
 // 启动生命周期回归（**数据无关**：注入假 sync / reload，新克隆的仓库也能跑）
 //   钉住 model/startup.js 的编排契约：
 //     ① sync 先起、立即 reload —— 第一次查询就有索引
-//     ② sync 报告「确实切换了子模块」→ 再 reload 一次（否则可能把同步前的 map.json 固化到进程结束）
+//     ② sync 报告「确实切换了子模块」→ 再 reload 一次（否则可能把同步前的 Hesperides 索引固化到进程结束）
 //     ③ sync 失败 / 抛异常 / reload 抛异常，都不得让 initAtlas 抛出，也不得丢掉首次 reload
 //     ④ 启动清理清除遗留的 tool/Character-Codex-Data/（临时机制，2026-12-14 后随清理函数一起删）
 import fs from 'node:fs'

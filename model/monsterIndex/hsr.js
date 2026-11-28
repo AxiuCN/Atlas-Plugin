@@ -1,7 +1,7 @@
 /**
  * 星铁怪物归一化
  *
- * 数据形态：`detail.id` 是图鉴条目 id（map.json 键即它），`detail.child` 是**数组**——同一图鉴条目下的
+ * 数据形态：`detail.id` 是图鉴条目 id（索引的 `entries` 键即它），`detail.child` 是**数组**——同一图鉴条目下的
  * 战斗实体变体（全 628 条共 2648 个），每个变体带 `stance_weak_list`（弱点）、`damage_type_resistance`（抗性）、
  * `skill_list`（技能）与各类 `*_modify_ratio` / `elite_group` / `hard_level_group`。
  *

@@ -4,7 +4,7 @@
  * 数据形态：`detail.child` 是「变体 id → 战斗实体」的对象（全 585 条共 1512 个变体），
  * 每个变体带 `base{hp,atk,def,em}`、`prop[]`（声明该变体用哪条成长曲线）、`sub_hurt`（元素承伤系数）、
  * `hp_drops`（按血量掉的额外掉落）、`type`（MONSTER_ORDINARY / MONSTER_BOSS …）。
- * 条目本身没有 `detail.id`——map.json 的键就是它的代表 child id。
+ * 条目本身没有 `detail.id`——索引的 `entries` 键就是它的代表 child id。
  *
  * 面板口径：世界等级 9（怪物等级 103），`base × prop 指定曲线(103)`；大世界无环境系数。
  * 反推验证：深境螺旋 `room.first/second[].hp` ÷ 本式 = 该层 `hp_ability` 的常数
@@ -40,7 +40,7 @@ const BASE_PROPS = [
 ]
 
 /**
- * 收集该条目可被引用的全部 id（变体 id 全集；map.json 的 record 键是其中之一）
+ * 收集该条目可被引用的全部 id（变体 id 全集；索引的 `entries` 键是其中之一）
  * @param {object} detail
  * @returns {string[]}
  */
