@@ -46,6 +46,17 @@ const GAMES = ['gi', 'hsr', 'zzz']
 /** 停抓的频道（gi 深渊/危战：挑战页固定读玉璃，这两页没有消费路径） */
 export const RUNTIME_SKIP_IDS = new Set(['nanoka:gi:tower', 'nanoka:gi:leyline'])
 
+/**
+ * 运行期口径的玉璃终局频道
+ *
+ * 只在引擎频道表不可用时兜底（那时拿不到 `ENDGAME_CHANNEL_IDS`）。权威来源仍是引擎，
+ * 引擎新增终局频道时要同步这里 —— `submodule-independence` 套件会比对两套口径。
+ */
+export const RUNTIME_ALIOTH_ENDGAME_IDS = [
+  'alioth:gi:abyss', 'alioth:gi:theater', 'alioth:gi:stygian',
+  'alioth:hsr:chaos', 'alioth:hsr:fiction', 'alioth:hsr:as', 'alioth:hsr:arbitration'
+]
+
 /** 前瞻源频道：提供比玉璃多一期的内容（月亮网深渊/剧诗、强度研究院危战） */
 export const PREVIEW_CHANNEL_IDS = ['lunaris:gi:tower', 'lunaris:gi:rolecombat', 'gensri:gi:stygian']
 
@@ -82,28 +93,47 @@ async function loadChannelTable () {
 }
 
 /**
- * 运行时抓取范围：nanoka 全部频道（gi 深渊/危战除外）+ 玉璃终局频道 + 前瞻源 + 口径辅助页
+ * 按运行期口径过滤频道：nanoka 全部频道（gi 深渊/危战除外）+ 玉璃终局 + 前瞻源 + 口径辅助页
  *
  * - `nanoka:gi:tower` / `nanoka:gi:leyline` 停抓：gi 挑战页固定读玉璃（`CHALLENGE_PAGE_MAP`），
  *   这两页没有消费路径；月名与日期同源错位，留着只会让人误以为有超前数据。
  * - 保留 `nanoka:gi:rolecombat`：miao-plugin 的剧诗练度统计直接读它的 manifest 与记录。
  * - 前瞻源：月亮网（深渊/剧诗）、强度研究院（危战）提供「比玉璃多一期」的内容，见 `model/HesperidesPreview.js`。
  * - 口径辅助页：成长曲线（剧诗幕内血量）、月亮网危战期表（5.7~6.4 期名兜底）。
- * 来源两级：子模块 registry（权威）→ 产物 `manifest.json` 的 channels 键（有产物时够用）。
+ * @param {object[]} channels
+ * @param {string[]} endgameIds - 引擎声明的终局频道 id
+ * @returns {object[]}
+ */
+export function pickRuntimeChannels (channels, endgameIds) {
+  return (Array.isArray(channels) ? channels : []).filter((channel) => {
+    if (!channel?.id || RUNTIME_SKIP_IDS.has(channel.id)) return false
+    if (channel.source === 'nanoka') return true
+    if (channel.source === 'alioth' && (endgameIds || []).includes(channel.id)) return true
+    return PREVIEW_CHANNEL_IDS.includes(channel.id) || UTILITY_CHANNEL_IDS.includes(channel.id)
+  })
+}
+
+/**
+ * 频道表不可用时的兜底：拿产物 manifest 的频道清单，按**同一口径**过滤
+ *
+ * 不能原样返回 —— manifest 里既有 `--all` 抓过的玉璃非终局页与 TextMap（gi 一份就 130+ MB），
+ * 也有本插件停抓的 nanoka gi 深渊/危战，整份交给 CLI 等于把两条口径一起绕过。
+ * @param {{channels?: object}} manifest
+ * @returns {object[]}
+ */
+export function channelsFromManifest (manifest) {
+  const channels = Object.entries(manifest?.channels || {}).map(([id, entry]) => ({ id, ...entry }))
+  return pickRuntimeChannels(channels, RUNTIME_ALIOTH_ENDGAME_IDS)
+}
+
+/**
+ * 运行期频道（来源两级：引擎 registry 权威 → 产物 manifest 兜底，两条路径同一口径）
  * @returns {Promise<object[]>}
  */
 async function runtimeChannels () {
   const { channels, endgameIds } = await loadChannelTable()
-  if (channels.length) {
-    return channels.filter((channel) => {
-      if (RUNTIME_SKIP_IDS.has(channel.id)) return false
-      if (channel.source === 'nanoka') return true
-      if (channel.source === 'alioth' && endgameIds.includes(channel.id)) return true
-      return PREVIEW_CHANNEL_IDS.includes(channel.id) || UTILITY_CHANNEL_IDS.includes(channel.id)
-    })
-  }
-  const manifest = readManifest()
-  return Object.entries(manifest?.channels || {}).map(([id, entry]) => ({ id, ...entry }))
+  if (channels.length) return pickRuntimeChannels(channels, endgameIds)
+  return channelsFromManifest(readManifest())
 }
 
 /**

@@ -9,6 +9,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { mod, pluginRoot, checker, installFrameworkStubs } from './_helper.mjs'
 
 installFrameworkStubs()
@@ -76,6 +77,61 @@ if (fs.existsSync(path.join(pluginRoot, 'tool/Hesperides/Hesperides/src/sources/
   check('diff 频道只取 page=diff', diff.every((id) => id.endsWith(':diff')), diff.join(', '))
 } else {
   console.log('  ⏭ 子模块未初始化，跳过频道表断言')
+}
+
+console.log('\n=== ④ 频道表不可用时的兜底口径 ===')
+{
+  // 用合成清单覆盖各类「不该抓」的频道：停抓页、玉璃非终局页、TextMap、未登记源
+  const dirty = [
+    { id: 'nanoka:gi:character', source: 'nanoka' },
+    { id: 'nanoka:gi:tower', source: 'nanoka' },
+    { id: 'nanoka:gi:leyline', source: 'nanoka' },
+    { id: 'alioth:gi:abyss', source: 'alioth' },
+    { id: 'alioth:gi:weapon', source: 'alioth' },
+    { id: 'alioth:textmap:gi', source: 'alioth' },
+    { id: 'lunaris:gi:leyline', source: 'lunaris' },
+    { id: 'gensri:gi:character', source: 'gensri' }
+  ]
+  const picked = updater.pickRuntimeChannels(dirty, updater.RUNTIME_ALIOTH_ENDGAME_IDS).map((channel) => channel.id)
+  check('兜底口径保留 nanoka、玉璃终局与口径辅助页',
+    picked.includes('nanoka:gi:character') && picked.includes('alioth:gi:abyss') && picked.includes('lunaris:gi:leyline'),
+    picked.join(', '))
+  check('兜底口径剔除停抓页、玉璃非终局页、TextMap 与未登记源',
+    !picked.includes('nanoka:gi:tower') && !picked.includes('nanoka:gi:leyline') &&
+    !picked.includes('alioth:gi:weapon') && !picked.includes('alioth:textmap:gi') &&
+    !picked.includes('gensri:gi:character'), picked.join(', '))
+
+  // 兜底常量与引擎声明必须一致：引擎新增终局页而这里没跟，断网兜底时就会漏抓
+  const registryPath = path.join(pluginRoot, 'tool/Hesperides/Hesperides/src/sources/registry.mjs')
+  if (fs.existsSync(registryPath)) {
+    const registry = await import(pathToFileURL(registryPath).href)
+    const aliothEndgame = (registry.ENDGAME_CHANNEL_IDS || []).filter((id) => id.startsWith('alioth:'))
+    check('兜底终局白名单与引擎声明一致',
+      JSON.stringify([...aliothEndgame].sort()) === JSON.stringify([...updater.RUNTIME_ALIOTH_ENDGAME_IDS].sort()),
+      updater.RUNTIME_ALIOTH_ENDGAME_IDS.join(', '))
+  } else {
+    console.log('  ⏭ 子模块未初始化，跳过兜底常量对账')
+  }
+
+  // registry 缺失的分支没法在这里真正执行（要临时挪走子模块），只能钉住接线
+  check('runtimeChannels 的兜底走 channelsFromManifest',
+    /return channelsFromManifest\(readManifest\(\)\)/.test(fs.readFileSync(path.join(pluginRoot, 'model/AtlasUpdater.js'), 'utf8')))
+
+  // 真实产物：整份 manifest 经兜底口径后不能把不该抓的频道带进来
+  const manifestPath = path.join(pluginRoot, 'tool/Hesperides/Hesperides/data/manifest.json')
+  if (fs.existsSync(manifestPath)) {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+    const fromManifest = updater.channelsFromManifest(manifest).map((channel) => channel.id)
+    const forbidden = ['nanoka:gi:tower', 'nanoka:gi:leyline', 'alioth:gi:weapon',
+      'alioth:textmap:gi', 'lunaris:gi:character', 'gensri:gi:character']
+    const leaked = forbidden.filter((id) => fromManifest.includes(id))
+    check('真实 manifest 经兜底口径后不含停抓 / 非终局 / TextMap 频道', leaked.length === 0, leaked.join(', '))
+    check('真实 manifest 兜底结果非空且少于全量',
+      fromManifest.length > 0 && fromManifest.length < Object.keys(manifest.channels || {}).length,
+      `${fromManifest.length} / ${Object.keys(manifest.channels || {}).length}`)
+  } else {
+    console.log('  ⏭ 没有产物 manifest，跳过真实清单断言')
+  }
 }
 
 finish()
