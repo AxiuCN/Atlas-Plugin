@@ -30,10 +30,16 @@ async function query (gameId, keyword) {
   return { ret, text: texts[0] || '', image }
 }
 
-console.log('=== ① 语音子视图不接管（三游戏） ===')
-for (const [game, keyword] of [['gi', '胡桃语音'], ['hsr', '流萤语音'], ['zzz', '艾莲语音']]) {
-  const result = await query(game, keyword)
-  check(`${game} ${keyword} 放行`, result.ret === false && !result.image, result.text || String(result.ret))
+console.log('=== ① 语音：原神接管，星铁 / 绝区零放行 ===')
+{
+  const gi = await query('gi', '胡桃语音')
+  check('原神 胡桃语音 出图', gi.ret === true && gi.image, gi.text || String(gi.ret))
+  const list = titles('gi', '胡桃', 'voices')
+  check('原神语音视图只有语音段', list.length === 1 && list[0] === '语音', list.join(', '))
+  for (const [game, keyword] of [['hsr', '流萤语音'], ['zzz', '艾莲语音']]) {
+    const result = await query(game, keyword)
+    check(`${game} ${keyword} 放行`, result.ret === false && !result.image, result.text || String(result.ret))
+  }
 }
 
 console.log('\n=== ② 星铁角色故事不接管 ===')

@@ -181,6 +181,34 @@ function zzzPartnerSections (detail) {
 }
 
 /**
+ * 语音视图：仅原神（nanoka 的 quotes 有真实内容）
+ *
+ * 星铁是占位「…」、绝区零无语音字段，由 handleQuery 直接放行，不会走到这里。
+ * @param {object} data
+ * @param {string} gameId
+ * @param {object} detail
+ * @returns {object}
+ */
+export function applyVoicesView (data, gameId, detail) {
+  const quotes = detail.chara_info?.quotes
+  const items = quotes && typeof quotes === 'object'
+    ? Object.values(quotes)
+      .filter(quote => quote && quote.title && quote.text)
+      .map(quote => ({
+        title: quote.title + (quote.unlocked?.length ? `（${quote.unlocked.join('；')}）` : ''),
+        content: cleanMarkup(quote.text)
+      }))
+    : []
+
+  return {
+    ...data,
+    sections: items.length > 0
+      ? [{ title: '语音', type: 'stories', items }]
+      : [{ title: '提示', type: 'stories', items: [{ title: '暂无数据', content: '该角色暂无语音数据' }] }]
+  }
+}
+
+/**
  * 故事视图：GI 角色故事；ZZZ 资料（简介 / 信赖 / 印象）
  *
  * 故事与语音已拆成两个子视图（合图过长）；HSR 角色没有故事数据，由 handleQuery 直接放行。

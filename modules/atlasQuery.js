@@ -234,8 +234,8 @@ export async function handleQuery (e, gameId, keyword) {
       return false
     }
 
-    // 「语音」子视图暂不提供（原「故事+语音」合图过长已拆开，语音另议）：不接管，交回其它插件
-    if (subView === 'voices') return false
+    // 「语音」只做原神（nanoka 有真实 quotes）；星铁是占位、绝区零无字段 → 不接管，交回其它插件
+    if (subView === 'voices' && gameId !== 'gi') return false
 
     let result
     if (signature?.state === 'single') {
