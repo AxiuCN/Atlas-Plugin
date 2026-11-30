@@ -62,8 +62,9 @@
 | `admin-messages.test.mjs` | 初始化/更新的结果判定与群消息（**数据无关**）：`classifyScrapeResult` 先看产物可用性（产物可用 → `failed:false` + 告警，超时与「有条目未抓到」文案分开）、初始化与更新共用同一分类且完成消息带告警、**`missingGames(索引)` 行为级**（三游戏齐全 / 缺两个 / 只有玉璃记录 / 索引读不出）、三处流程（初始化·更新·定时任务）都在重新索引后做缺口判定并给「未完成 + 行动项」、**已有抓取在跑时四条入口都先预检**（只回 `BUSY_TEXT` 不通报，且更新把预检放在版本检查之前）、三条异步链拦 `ret.busy` 只写日志、进度消息不得出现 `nanoka`/`玉璃`/`子模块`/`全量模式`/`含图片`/`完整性检查` 等内部实现、启动文案用「开始」而非「正在」、异常路径必须带群文案（`err.message`/`ret.error` 不得单参数直发）、`admin.js` 不再自己调 `Bot.send*` | 无（只读源码 + `missingGames` 注入索引） |
 | `notify-targets.test.mjs` | 通知对象与文本路由（**数据无关**，假 Bot 记录发送）：四种 `notifyMode` 的目标（all / master_only / first_master / first_master_groups）、未知 mode 回落 all、取不到第一位主人时群仍照发、缺 `groups` 不抛；**主人收完整版、配置群收精简版**（群文案不含服务器路径）、不传 `groupMsg` 时两边一致、`scope === 'first'` 不调 `sendMasterMsg` | 无（只读纯函数 + 假 Bot） |
 | `config-schema.test.mjs` | 配置项一致性（**数据无关**）：锅巴 field → `defSet` 模板变量、反向无多余变量、`config.yaml.example` 里可见、`defaultConfig` 覆盖全部分组、**锅巴运行时三处映射**（`TEMPLATE_VARS` / `DEFAULTS` / `getConfigData` 都必须接上；缺一处保存就会把字面量 `${atlas_xxx}` 写进 YAML，配置读出来是字符串）。`blacklist.patterns` 走独立文件，豁免 | 无（只读源码） |
-| `submodule-independence.test.mjs` | 加载不依赖子模块（**数据无关**）：生产代码不得静态 import `tool/Hesperides`（只允许动态 `import()`）、读子模块的四个模块在子模块缺失时仍可加载、频道表按运行时口径（nanoka 全量但停抓 gi 深渊/危战、玉璃终局 7 个、前瞻源 3 个、口径辅助页 2 个（成长曲线 / 危战期名），不含玉璃非终局页）、按游戏过滤与 diff 频道筛选、**频道表不可用时的兜底口径**（合成清单过滤 / 兜底终局白名单与 `ENDGAME_CHANNEL_IDS` 对账 / 真实 manifest 不泄漏停抓与非终局页 / 兜底接线） | 无（只读源码与模块） |
-| `smoke-imports.test.mjs` | 32 个模块加载无环、导出面齐全（**数据无关**：import 不触发索引构建） | 无（只 import） |
+| `submodule-independence.test.mjs` | 加载不依赖子模块（**数据无关**）：生产代码不得静态 import `tool/Hesperides`（只允许动态 `import()`）、读子模块的四个模块在子模块缺失时仍可加载、频道表按运行时口径（nanoka 全量但停抓 gi 深渊/危战、玉璃终局、前瞻源、口径辅助页（成长曲线 / 危战期名），不含玉璃非终局页）、按游戏过滤与 diff 频道筛选、**频道表不可用时的兜底口径**（合成清单过滤 / 兜底终局白名单与 `ENDGAME_CHANNEL_IDS` 对账 / 真实 manifest 不泄漏停抓与非终局页 / 兜底接线） | 无（只读源码与模块） |
+| `docs-consistency.test.mjs` | 文档一致性（**数据无关**）：`test/AGENTS.md` 套件表与实际 `*.test.mjs` 一一对应、`docs/功能与命令.md` 子视图表与 `SUFFIX_TO_SUBVIEW` 一致、AGENTS / 测试文档 / CONTRIBUTING 不写套件数与模块数等易变数字 | 无（只读文件） |
+| `smoke-imports.test.mjs` | 全部生产模块加载无环、导出面齐全（**数据无关**：import 不触发索引构建） | 无（只 import） |
 
 ## 不入库
 

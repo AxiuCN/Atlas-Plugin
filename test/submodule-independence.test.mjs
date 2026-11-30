@@ -109,6 +109,20 @@ console.log('\n=== ④ 频道表不可用时的兜底口径 ===')
     check('兜底终局白名单与引擎声明一致',
       JSON.stringify([...aliothEndgame].sort()) === JSON.stringify([...updater.RUNTIME_ALIOTH_ENDGAME_IDS].sort()),
       updater.RUNTIME_ALIOTH_ENDGAME_IDS.join(', '))
+
+    // 引擎每日监控（validate-sources --scope runtime）必须与运行期口径一致：改一边就转红
+    const monitorPath = path.join(pluginRoot, 'tool/Hesperides/Hesperides/tools/validate-sources.mjs')
+    if (fs.existsSync(monitorPath)) {
+      const monitor = await import(pathToFileURL(monitorPath).href)
+      if (typeof monitor.pickRuntimeChannels === 'function') {
+        const monitorIds = monitor.pickRuntimeChannels(registry.ALL_CHANNELS, registry.ENDGAME_CHANNEL_IDS)
+          .map((channel) => channel.id).sort()
+        const runtimeIds = [...(await updater.runtimeChannelIds())].sort()
+        check('引擎监控 runtime 档与运行期口径一致',
+          JSON.stringify(monitorIds) === JSON.stringify(runtimeIds),
+          `监控 ${monitorIds.length} / 运行期 ${runtimeIds.length}`)
+      }
+    }
   } else {
     console.log('  ⏭ 子模块未初始化，跳过兜底常量对账')
   }
