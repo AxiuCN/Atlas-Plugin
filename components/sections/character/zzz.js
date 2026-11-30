@@ -4,7 +4,7 @@
  */
 import { imgUrl, galleryUrl, cleanMarkup, evalArith } from '../util.js'
 import { transposeTable } from './skillParams.js'
-import { zzzRank } from '../../constants.js'
+import { zzzRankLabel } from '../../constants.js'
 
 /** 生日字符串 → "X月X日"（原神格式对齐）："6/19" / "05/02" → "6月19日" / "5月2日" */
 function _formatZzzBirthday (birth) {
@@ -450,7 +450,7 @@ export function buildZZZ (list, detail, meta) {
     weapon: weaponType || list.specialty || '',
     birthday,
     constellation: '',
-    rarity: zzzRank(list.rank ?? detail.rarity ?? meta?.rarity, 'character'),
+    rarity: zzzRankLabel(list.rank ?? detail.rarity ?? meta?.rarity, 'character'),
     // hero 小方框：属性 特性 攻击类型 阵营 性别 生日 身高（生日/身高带标签，其余为裸值）
     chips: [
       element,

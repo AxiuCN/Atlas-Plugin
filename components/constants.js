@@ -465,6 +465,30 @@ export function zzzRankOf (record, pageKey) {
   return zzzRank(raw, pageKey || record?.meta?.pageId)
 }
 
+/**
+ * 绝区零评级的展示文本（`S` → `S级`）
+ *
+ * 索引层仍存字母（搜索/排序内部口径不变），只在展示时补「级」。
+ * @param {number|string} value - 数值 / 「N星」/ 已是 `S``A``B``C``D`
+ * @param {string} [pageKey]
+ * @returns {string} 如 `S级`；认不出返回空串
+ */
+export function zzzRankLabel (value, pageKey) {
+  const text = String(value ?? '').trim()
+  const rank = /^[SABCD]$/.test(text) ? text : zzzRank(value, pageKey)
+  return rank ? `${rank}级` : ''
+}
+
+/**
+ * 从条目记录读取绝区零评级并转展示文本
+ * @param {object} record
+ * @param {string} [pageKey]
+ * @returns {string}
+ */
+export function zzzRankLabelOf (record, pageKey) {
+  return zzzRankLabel(zzzRankOf(record, pageKey))
+}
+
 /** 原神元素英文 → 中文（未知值原样返回） */
 export function elementLabel (value) {
   return ELEMENT_CN[value] || value

@@ -19,7 +19,7 @@
 import { cleanMarkup, evalArith } from '../util.js'
 import { aggregateMats, sortMatItems } from '../materials.js'
 import { getZZZItemName, getZZZItemIcon } from '../../../model/itemIndex/zzz.js'
-import { zzzRankOf } from '../../constants.js'
+import { zzzRankLabelOf } from '../../constants.js'
 import { transposeTable } from '../character/skillParams.js'
 
 /** 邦布满级等级（level 表 6 档，上限 60） */
@@ -200,7 +200,7 @@ export function buildZZZBangboo (record) {
   const hero = desc && desc.replace(/\s+/g, '') !== String(name).replace(/\s+/g, '') ? { desc } : null
 
   const metaFields = [
-    { label: '稀有度', value: zzzRankOf(record, 'bangboo') },
+    { label: '稀有度', value: zzzRankLabelOf(record, 'bangboo') },
     ..._statFields(detail)
   ].filter(f => f.value)
 

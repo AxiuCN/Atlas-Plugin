@@ -3,7 +3,7 @@
  * 类型/描述/来源
  */
 import { cleanMarkup, propLabel } from '../util.js'
-import { zzzRankOf } from '../../constants.js'
+import { zzzRankLabelOf } from '../../constants.js'
 
 /**
  * 构建物品页面数据（三游戏通用同一路径）
@@ -19,7 +19,7 @@ export function buildItemData (gameId, record) {
   const itemKeys = ['item_type', 'material_type', 'rank', 'rarity', 'type']
   // 绝区零稀有度用 S/A/B/C 评级（物品页满档 5 档 → S/A/B/C/D），record 内部字段优先；
   // rank 与 rarity 同源，只出一格
-  const zzzRarity = gameId === 'zzz' ? zzzRankOf(record) : ''
+  const zzzRarity = gameId === 'zzz' ? zzzRankLabelOf(record) : ''
   let zzzRankAdded = false
   for (const key of itemKeys) {
     const val = detail[key] || list[key]

@@ -32,7 +32,7 @@
 | `variant-family.test.mjs` | 形态族（旅行者/奇偶/开拓者/三月七）、同名折叠、重名条目 id 别名合并、`resolveEntryPageKey` | 图鉴数据 |
 | `suffix-routing.test.mjs` | 子视图 / 页面类型 / 泛用「套」/ 专武（含简写「专」）后缀的消费与放行、面板与协议端指令（`sl` / `napcat`）的黑名单放行（101 例，含 miao 面板换装放行、专武落点渲染比对与别名+修饰词、未命中文案区分、套装别名落点） | 图鉴数据 |
 | `character-stories.test.mjs` | 角色故事 / 语音子视图：原神语音出图且只出语音段、星铁/绝区零语音放行、星铁角色故事放行、原神故事视图只出「故事」段、绝区零故事/资料视图含简介+信赖等级+他人印象、其它游戏资料视图不混入伙伴档案 | 图鉴数据 |
-| `rarity-label.test.mjs` | 稀有度展示（**数据无关 + 真实数据取样**）：枚举（`QUALITY_ORANGE` / `QUALITY_ORANGE_SP` / `CombatPowerAvatarRarityType5` / `CombatPowerLightconeRarity5`）→ 数字与「N星」、数字/数组取高档/中文原样/`0`·空·未知不出星级/越界夹到 5、绝区零仍走 S/A/B/C、详情页（角色/武器/光锥）实际渲染为星级中文、绝区零详情仍是单字母评级 | 图鉴数据 |
+| `rarity-label.test.mjs` | 稀有度展示（**数据无关 + 真实数据取样**）：枚举（`QUALITY_ORANGE` / `QUALITY_ORANGE_SP` / `CombatPowerAvatarRarityType5` / `CombatPowerLightconeRarity5`）→ 数字与「N星」、数字/数组取高档/中文原样/`0`·空·未知不出星级/越界夹到 5、绝区零展示 S级/A级…（索引仍存字母）、详情页（角色/武器/光锥）实际渲染为星级中文、绝区零详情展示「S级/A级」 | 图鉴数据 |
 | `style-scope.test.mjs` | 样式归属：页面 CSS 不得定义共享词汇、页面 CSS 只被同前缀模板引用、模板 link 与 CSS `url()` 的资源必须存在 | 无（只读文件） |
 | `record-cache.test.mjs` | `loadRecord` LRU 上限、签名自愈、冻结诊断、缓存实例与现读现套补丁逐字一致 | 图鉴数据 |
 | `text-cache.test.mjs` | 全文兜底文本缓存：二次查询 0 读盘、`reloadIndex` 作废、单条 mtime 自愈、结果不变 | 图鉴数据 |

@@ -9,7 +9,8 @@ import {
   GAME_NAMES,
   pageLabel,
   CHALLENGE_PAGE_KEYS,
-  zzzRankOf,
+  zzzRankLabel,
+  zzzRankLabelOf,
   rarityLabel
 } from './constants.js'
 import { getSectionBuilder } from './sections/index.js'
@@ -184,7 +185,7 @@ export function buildDetailData (gameId, result) {
         gameName: GAME_NAMES[gameId],
         pageTitle: result.pageTitle || pageLabel(pageKey, gameId),
         name: cleanDisplayName(typeData.recordName || meta.name || result.name),
-        rarity: gameId === 'zzz' ? zzzRankOf(record, pageKey) : rarityLabel(meta.rarity || result.rarity),
+        rarity: gameId === 'zzz' ? zzzRankLabelOf(record, pageKey) : rarityLabel(meta.rarity || result.rarity),
         image: resolveRecordImage(record),
         hero: typeData.hero || null,
         versionBadge: getVersionBadge(gameId),
@@ -237,7 +238,7 @@ export function buildDetailData (gameId, result) {
     gameName: GAME_NAMES[gameId],
     pageTitle: result.pageTitle || pageLabel(pageKey, gameId),
     recordName: cleanDisplayName(meta.name || result.name),
-    rarity: gameId === 'zzz' ? zzzRankOf(record, pageKey) : rarityLabel(meta.rarity || result.rarity),
+    rarity: gameId === 'zzz' ? zzzRankLabelOf(record, pageKey) : rarityLabel(meta.rarity || result.rarity),
     desc: desc.length > 200 ? '' : desc,
     // 挑战页的期标识（第 N 期 · 版本 · 起止时间），只在按期查询/本期查询时才有
     periodLine: result.period ? formatPeriodLabel(gameId, result.period) : '',
@@ -266,7 +267,8 @@ export function buildListData (gameId, result) {
         items: []
       })
     }
-    groupMap.get(key).items.push({ name: item.name, rarity: item.rarity })
+    // 绝区零索引里存的是字母，列表展示补「级」
+    groupMap.get(key).items.push({ name: item.name, rarity: gameId === 'zzz' ? zzzRankLabel(item.rarity) : item.rarity })
   }
 
   const groups = [...groupMap.values()]

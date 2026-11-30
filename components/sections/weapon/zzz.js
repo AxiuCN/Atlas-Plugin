@@ -6,7 +6,7 @@ import { cleanMarkup } from '../util.js'
 import { mergeRefineLevels } from './refine.js'
 import { aggregateMats, sortMatItems } from '../materials.js'
 import { getZZZItemName, getZZZItemIcon } from '../../../model/itemIndex/zzz.js'
-import { zzzRank } from '../../constants.js'
+import { zzzRankLabel } from '../../constants.js'
 
 /** 音擎满级等级与满星级（数据 level 键 0~60、stars 键 0~5） */
 const ZZZ_MAX_WEAPON_LEVEL = 60
@@ -81,7 +81,7 @@ export function buildZZZWeapon (list, detail, meta) {
   }
 
   const metaFields = [
-    { label: '稀有度', value: zzzRank(list.rank ?? detail.rarity ?? meta?.rarity, 'weapon') },
+    { label: '稀有度', value: zzzRankLabel(list.rank ?? detail.rarity ?? meta?.rarity, 'weapon') },
     _maxBaseProperty(detail),
     _maxRandProperty(detail)
   ].filter(f => f?.value)
