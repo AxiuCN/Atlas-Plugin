@@ -7,7 +7,7 @@ import { stripLinks } from '../model/LinkResolver.js'
 import { formatPeriodLabel } from '../model/ChallengePeriod.js'
 import {
   GAME_NAMES,
-  PAGE_LABELS,
+  pageLabel,
   CHALLENGE_PAGE_KEYS,
   zzzRankOf,
   rarityLabel
@@ -182,7 +182,7 @@ export function buildDetailData (gameId, result) {
     if (typeData) {
       return {
         gameName: GAME_NAMES[gameId],
-        pageTitle: result.pageTitle || (PAGE_LABELS[pageKey] || pageKey),
+        pageTitle: result.pageTitle || pageLabel(pageKey, gameId),
         name: cleanDisplayName(typeData.recordName || meta.name || result.name),
         rarity: gameId === 'zzz' ? zzzRankOf(record, pageKey) : rarityLabel(meta.rarity || result.rarity),
         image: resolveRecordImage(record),
@@ -235,7 +235,7 @@ export function buildDetailData (gameId, result) {
 
   return {
     gameName: GAME_NAMES[gameId],
-    pageTitle: result.pageTitle || (PAGE_LABELS[pageKey] || pageKey),
+    pageTitle: result.pageTitle || pageLabel(pageKey, gameId),
     recordName: cleanDisplayName(meta.name || result.name),
     rarity: gameId === 'zzz' ? zzzRankOf(record, pageKey) : rarityLabel(meta.rarity || result.rarity),
     desc: desc.length > 200 ? '' : desc,
@@ -262,7 +262,7 @@ export function buildListData (gameId, result) {
     const key = item.pageKey
     if (!groupMap.has(key)) {
       groupMap.set(key, {
-        title: item.pageTitle || (PAGE_LABELS[key] || key),
+        title: item.pageTitle || pageLabel(key, gameId),
         items: []
       })
     }

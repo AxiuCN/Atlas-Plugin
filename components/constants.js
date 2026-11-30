@@ -134,6 +134,21 @@ export const PAGE_LABELS = {
   simul: '作战影像回顾'
 }
 
+// 同一 pageKey 在不同游戏可能叫法不同（如绝区零的音擎页 pageKey 仍是 weapon）
+const PAGE_LABEL_OVERRIDES = {
+  zzz: { weapon: '音擎' }
+}
+
+/**
+ * 页面标签（按游戏覆盖后取通用值）
+ * @param {string} pageKey
+ * @param {string} [gameId]
+ * @returns {string}
+ */
+export function pageLabel (pageKey, gameId) {
+  return PAGE_LABEL_OVERRIDES[gameId]?.[pageKey] || PAGE_LABELS[pageKey] || pageKey
+}
+
 // 页面优先级权重（用于搜索评分，数值越高排名越前）
 export const PAGE_PRIORITY = Object.freeze({
   // 角色 — 最高优先级

@@ -2,6 +2,7 @@ import path from 'node:path'
 import {
   GAME_NAMES,
   PAGE_LABELS,
+  pageLabel,
   SPECIAL_TRIGGERS,
   MAX_RESULTS,
   PAGE_PRIORITY,
@@ -134,7 +135,7 @@ function ensureIndex () {
     /** 多形态角色的变体名 → 索引条目（同变体的另一形态记为 variantPair，供 hero 合体图使用） */
     const variantFirst = new Map()
     for (const [pageKey, page] of Object.entries(zhData.pages)) {
-      const pageTitle = PAGE_LABELS[pageKey] || page.title || pageKey
+      const pageTitle = pageLabel(pageKey, gameId)
       // 无名字的记录无法被检索，直接跳过：索引补丁（resources/patch/map.json）可能只覆盖
       // 部分字段（如仅 rarity），当某页在产物里还不存在时，合并补丁会造出这种半条记录
       const records = Object.entries(page.records)
@@ -674,7 +675,7 @@ function checkSpecial (gameId, keyword) {
     gameId,
     specialType: hit.type,
     pageKey: hit.pageKey,
-    pageTitle: hit.title || PAGE_LABELS[hit.pageKey] || hit.pageKey
+    pageTitle: hit.title || pageLabel(hit.pageKey, gameId)
   }
 }
 

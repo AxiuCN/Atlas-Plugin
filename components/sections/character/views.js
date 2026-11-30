@@ -110,6 +110,9 @@ export function applyProfileView (data, gameId, detail) {
     })
   }
 
+  // ZZZ：影画剧情（detail.talent.*.desc2）并入资料视图
+  if (gameId === 'zzz') sections.push(...zzzTalentStories(detail))
+
   // 特殊食物（仅 GI）
   if (charaInfo?.special_food) {
     const sf = charaInfo.special_food
@@ -135,6 +138,42 @@ export function applyProfileView (data, gameId, detail) {
   if (gameId === 'zzz') sections.push(...zzzPartnerSections(detail))
 
   return { ...data, sections }
+}
+
+/**
+ * ZZZ 影画里的性别占位：`{F#…}{M#…}` / `{M#…}{F#…}` → 「女／男」两版并出
+ *
+ * 只有 4 处（如「小师妹／小师弟」「哲／铃」），其余 `{X#…}` 标记直接剥掉。
+ * @param {string} text
+ * @returns {string}
+ */
+function normalizeGenderText (text) {
+  return String(text || '')
+    .replace(/\{F#([^}]*)\}\{M#([^}]*)\}/g, '$1／$2')
+    .replace(/\{M#([^}]*)\}\{F#([^}]*)\}/g, '$2／$1')
+    .replace(/\{[A-Z]+#([^}]*)\}/g, '$1')
+}
+
+/**
+ * ZZZ 影画的剧情文本（`detail.talent.*.desc2`）→ 资料页段落
+ *
+ * 影画页面本身只出机制（`desc`）；剧情放资料页，避免默认角色页与影画子视图变长。
+ * @param {object} detail
+ * @returns {object[]}
+ */
+function zzzTalentStories (detail) {
+  const talent = detail?.talent
+  if (!talent || typeof talent !== 'object') return []
+  const items = Object.entries(talent)
+    .filter(([key]) => /^\d+$/.test(key))
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .filter(([, entry]) => entry?.desc2 && String(entry.desc2).trim())
+    .map(([key, entry]) => ({
+      title: entry.name ? `影画 ${key} · ${entry.name}` : `影画 ${key}`,
+      content: cleanMarkup(normalizeGenderText(entry.desc2))
+    }))
+  if (items.length === 0) return []
+  return [{ title: '影画剧情', type: 'stories', items }]
 }
 
 /**

@@ -63,6 +63,28 @@ console.log('\n=== ④ 绝区零故事/资料带伙伴档案 ===')
   const profile = titles('zzz', '艾莲', 'profile')
   check('ZZZ 资料视图含基础信息与伙伴档案',
     profile.includes('简介') && profile.includes('信赖等级') && profile.includes('技能'), profile.join(', '))
+  check('ZZZ 资料视图含影画剧情', profile.includes('影画剧情'), profile.join(', '))
+}
+
+console.log('\n=== ⑥ 绝区零影画剧情 ===')
+{
+  const entry = search('zzz', '艾莲').results.find(r => r.pageKey === 'character')
+  const data = buildDetailData('zzz', { ...entry, record: loadRecord(entry.filePath), subView: 'profile' })
+  const plot = data.sections.find(s => s.title === '影画剧情')
+  check('影画剧情有条目', (plot?.items?.length || 0) > 0, String(plot?.items?.length || 0))
+  const text = (plot?.items || []).map(item => item.content).join(' ')
+  check('影画剧情没有未清洗标记', !/\{F#|\{M#|\{[A-Z]+#/.test(text))
+  check('影画剧情不进影画子视图', !titles('zzz', '艾莲', 'constellations').includes('影画剧情'))
+  check('影画剧情不进默认视图', !titles('zzz', '艾莲', null).includes('影画剧情'))
+
+  const fu = search('zzz', '橘福福').results.find(r => r.pageKey === 'character')
+  if (fu) {
+    const d = buildDetailData('zzz', { ...fu, record: loadRecord(fu.filePath), subView: 'profile' })
+    const t = (d.sections.find(s => s.title === '影画剧情')?.items || []).map(item => item.content).join(' ')
+    check('性别占位归一成「女／男」', t.includes('小师妹／小师弟'), (t.match(/[^。！？]{0,12}／[^。！？]{0,8}/) || [''])[0])
+  } else {
+    console.log('  ⏭ 未命中橘福福，跳过性别占位断言')
+  }
 }
 
 console.log('\n=== ⑤ 其它游戏的资料视图不混入伙伴档案 ===')
