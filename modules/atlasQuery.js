@@ -234,6 +234,9 @@ export async function handleQuery (e, gameId, keyword) {
       return false
     }
 
+    // 「语音」子视图暂不提供（原「故事+语音」合图过长已拆开，语音另议）：不接管，交回其它插件
+    if (subView === 'voices') return false
+
     let result
     if (signature?.state === 'single') {
       result = search(gameId, signature.weapons[0].weapon)
@@ -266,6 +269,9 @@ export async function handleQuery (e, gameId, keyword) {
       if (hit.length === 0) return false
       result = { ...result, results: hit, total: hit.length }
     }
+
+    // 星铁角色没有故事数据（nanoka 是占位「…」，玉璃未接入）：不接管，交回其它插件
+    if (subView === 'stories' && gameId === 'hsr' && result.results?.[0]?.pageKey === 'character') return false
 
     switch (result.type) {
       case 'empty':

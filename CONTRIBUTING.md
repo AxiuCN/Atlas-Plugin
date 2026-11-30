@@ -177,7 +177,7 @@ pnpm test -- --list       # 只列套件
 pnpm test -- --filter=cache   # 只跑文件名含 cache 的
 ```
 
-- 当前 **35 个套件**；每套末尾输出 `结果：通过 N / 失败 N`，运行器最后给汇总
+- 当前 **36 个套件**；每套末尾输出 `结果：通过 N / 失败 N`，运行器最后给汇总
 - **缺前置打印「跳过」并 exit 0**：图鉴数据 / 浏览器 / git 替身三类
 - 需要浏览器时用系统 Edge/Chrome（可用 `ATLAS_TEST_BROWSER` 指定）；Windows 下 git 替身会编译成真 `.exe`（`.cmd`/`.ps1` 不行）
 

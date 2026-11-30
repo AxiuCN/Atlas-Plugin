@@ -17,7 +17,7 @@ export function applyDefaultView (data) {
       ? { ...sk, params: { ...sk.params, rows: [], tables: [] } }
       : { ...sk, params: null }
 
-  // 资料（stories）暂不在默认视图展示，待米三家资料重建后再放出；#角色故事 / #角色资料 子视图不受影响
+  // 资料（stories）不在默认视图展示，只走子视图；#角色故事 / #角色资料 不受影响
   const sections = data.sections
     .filter(s => s.type !== 'materials' && s.type !== 'stories')
     .map(s => {
@@ -131,61 +131,84 @@ export function applyProfileView (data, gameId, detail) {
     })
   }
 
+  // ZZZ 没有角色故事：伙伴档案并入资料视图（简介 / 信赖等级 / 他人印象）
+  if (gameId === 'zzz') sections.push(...zzzPartnerSections(detail))
+
   return { ...data, sections }
 }
 
-/** 故事/语音视图：stories + voice lines */
-export function applyStoriesView (data, gameId, detail) {
+/**
+ * ZZZ 的 partner_info → 资料段落（简介 / 信赖等级 / 他人印象）
+ *
+ * ZZZ 没有「角色故事」；这些是它在角色页上最接近资料的内容，资料视图与故事视图共用。
+ * @param {object} detail
+ * @returns {object[]}
+ */
+function zzzPartnerSections (detail) {
+  const pi = detail?.partner_info
+  if (!pi) return []
   const sections = []
-  const charaInfo = detail.chara_info
 
-  if (gameId === 'gi' && charaInfo) {
-    // 故事
-    if (charaInfo.stories && typeof charaInfo.stories === 'object') {
-      const storyItems = Object.values(charaInfo.stories)
-        .filter(s => s && s.title && s.text)
-        .map(s => ({ title: s.title, content: cleanMarkup(s.text) }))
-      if (storyItems.length > 0) {
-        sections.push({ title: '故事', type: 'stories', items: storyItems })
-      }
-    }
+  if (pi.profile_desc) {
+    sections.push({
+      title: '简介',
+      type: 'stories',
+      items: [{ title: '简介', content: cleanMarkup(pi.profile_desc) }]
+    })
+  }
 
-    // 语音
-    if (charaInfo.quotes && typeof charaInfo.quotes === 'object') {
-      const quoteItems = Object.values(charaInfo.quotes)
-        .filter(q => q && q.title && q.text)
-        .map(q => ({
-          title: q.title + (q.unlocked?.length ? `（${q.unlocked.join('；')}）` : ''),
-          content: cleanMarkup(q.text)
-        }))
-      if (quoteItems.length > 0) {
-        sections.push({ title: '语音', type: 'stories', items: quoteItems })
-      }
+  const trust = Object.entries(pi.trust_lv || {})
+    .sort((a, b) => Number(a[0]) - Number(b[0]))
+    .filter(([, text]) => text && String(text).trim())
+  if (trust.length > 0) {
+    sections.push({
+      title: '信赖等级',
+      type: 'stories',
+      items: trust.map(([level, text]) => ({ title: `信赖等级 ${level}`, content: cleanMarkup(text) }))
+    })
+  }
+
+  const impressions = (Array.isArray(pi.impressions) ? pi.impressions : []).filter(Boolean)
+  if (impressions.length > 0) {
+    sections.push({
+      title: '他人印象',
+      type: 'stories',
+      items: impressions.map((text, index) => ({ title: `印象 ${index + 1}`, content: cleanMarkup(text) }))
+    })
+  }
+
+  return sections
+}
+
+/**
+ * 故事视图：GI 角色故事；ZZZ 资料（简介 / 信赖 / 印象）
+ *
+ * 故事与语音已拆成两个子视图（合图过长）；HSR 角色没有故事数据，由 handleQuery 直接放行。
+ * @param {object} data
+ * @param {string} gameId
+ * @param {object} detail
+ * @returns {object}
+ */
+export function applyStoriesView (data, gameId, detail) {
+  let sections = []
+
+  if (gameId === 'gi') {
+    const stories = detail.chara_info?.stories
+    if (stories && typeof stories === 'object') {
+      const items = Object.values(stories)
+        .filter(story => story && story.title && story.text)
+        .map(story => ({ title: story.title, content: cleanMarkup(story.text) }))
+      if (items.length > 0) sections.push({ title: '故事', type: 'stories', items })
     }
   }
 
-  // ZZZ: partner_info 中包含简介
-  if (gameId === 'zzz' && detail.partner_info) {
-    const pi = detail.partner_info
-    const zzzItems = []
-    if (pi.profile_desc) zzzItems.push({ title: '简介', content: cleanMarkup(pi.profile_desc) })
-    if (pi.stories && typeof pi.stories === 'object') {
-      for (const [k, story] of Object.entries(pi.stories)) {
-        if (story && story.title && story.text) {
-          zzzItems.push({ title: story.title, content: cleanMarkup(story.text) })
-        }
-      }
-    }
-    if (zzzItems.length > 0) {
-      sections.push({ title: '资料', type: 'stories', items: zzzItems })
-    }
-  }
+  if (gameId === 'zzz') sections = zzzPartnerSections(detail)
 
   if (sections.length === 0) {
     sections.push({
       title: '提示',
       type: 'stories',
-      items: [{ title: '暂无数据', content: '该角色暂无故事或语音数据' }]
+      items: [{ title: '暂无数据', content: '该角色暂无故事数据' }]
     })
   }
 

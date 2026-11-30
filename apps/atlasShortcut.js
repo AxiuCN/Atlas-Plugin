@@ -25,7 +25,7 @@ export class atlasShortcut extends plugin {
   constructor () {
     super({
       name: 'Atlas图鉴快捷入口',
-      dsc: '#角色图鉴 / 天赋 / 技能 / 行迹 / 命座 / 星魂 / 影画 / 资料 / 故事 / 语音 / 养成 / 素材 / 材料 / 升级 / 圣遗物 / 遗器 / 驱动盘',
+      dsc: '#角色图鉴 / 天赋 / 技能 / 行迹 / 命座 / 星魂 / 影画 / 资料 / 故事 / 养成 / 素材 / 材料 / 升级 / 圣遗物 / 遗器 / 驱动盘',
       event: 'message',
       priority: -99999,
       rule: [
@@ -49,6 +49,8 @@ export class atlasShortcut extends plugin {
     if (isBlacklisted(e.msg)) return false
     // /→# 转换消息不作为图鉴查询：放行（与 rule 内一致）
     if (isSlashMsg(e)) return false
+    // 「语音」子视图已不接管：不抢占 accept，交回其它插件（rule 阶段仍会匹配并 return false）
+    if (/语音$/.test(e.msg)) return false
     // 后缀判定与 rule 完全一致；框架已把 *xxx→#星铁xxx、%xxx→#绝区零xxx 转换到 # 前缀
     return RULE_GI.test(e.msg) || RULE_HSR.test(e.msg) || RULE_ZZZ.test(e.msg)
   }

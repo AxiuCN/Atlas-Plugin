@@ -97,8 +97,8 @@ export const SUFFIX_TO_SUBVIEW = {
   养成: 'materials', 素材: 'materials', 材料: 'materials', 升级: 'materials', 掉落: 'materials',
   升级素材: 'materials', 养成素材: 'materials', 突破素材: 'materials', 晋阶素材: 'materials',
   升级材料: 'materials', 养成材料: 'materials', 突破材料: 'materials', 晋阶材料: 'materials',
-  // 资料页
-  资料: 'profile', 描述: 'profile', 故事: 'stories', 语音: 'stories',
+  // 资料页 / 故事 / 语音（三者已拆分：语音暂不接管，见 atlasQuery 的 voices 分支）
+  资料: 'profile', 描述: 'profile', 故事: 'stories', 语音: 'voices',
   // 怪物页专有：同名折叠后的战斗变种个体列表
   变种个体: 'variants', 变种: 'variants', 变体: 'variants'
 }
