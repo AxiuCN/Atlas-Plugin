@@ -3,6 +3,7 @@
  * 供 modules/atlasQuery.js 使用
  */
 import { resolveRecordImage, loadRecord } from '../model/AtlasService.js'
+import { stripTags } from './sanitize.js'
 import { stripLinks } from '../model/LinkResolver.js'
 import { formatPeriodLabel } from '../model/ChallengePeriod.js'
 import {
@@ -22,7 +23,7 @@ import { getVersionBadge } from './versionBadge.js'
  * @returns {string}
  */
 function cleanDisplayName (value) {
-  return String(value ?? '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+  return stripTags(value).replace(/\s+/g, ' ').trim()
 }
 
 /**
@@ -53,7 +54,7 @@ export function formatValue (value) {
   str = str.replace(/\{RUBY_B#[^}]*}/g, '')
   str = str.replace(/\{RUBY_E#}/g, '')
   str = stripLinks(str)
-  str = str.replace(/<[^>]+>/g, '')
+  str = stripTags(str)
   return str.trim()
 }
 

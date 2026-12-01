@@ -103,8 +103,11 @@ export function clearPatchCache () {
   mapPatchCache = undefined
 }
 
+/** 不允许写进对象的键（原型污染防线；补丁文件来自仓库，仍按不可信输入处理） */
+const FORBIDDEN_PATCH_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
 /**
- * 深合并补丁到目标对象：对象递归合并、数组整体替换、标量覆盖；`_patch` 元数据跳过
+ * 深合并补丁到目标对象：对象递归合并、数组整体替换、标量覆盖；`_patch` 元数据与危险键跳过
  * @param {object} target - 被合并对象（原地修改）
  * @param {object} patch - 补丁对象
  * @returns {object} target
@@ -112,7 +115,7 @@ export function clearPatchCache () {
 export function mergePatch (target, patch) {
   if (!target || typeof target !== 'object' || !patch || typeof patch !== 'object' || Array.isArray(patch)) return target
   for (const [key, value] of Object.entries(patch)) {
-    if (key === '_patch') continue
+    if (key === '_patch' || FORBIDDEN_PATCH_KEYS.has(key)) continue
     if (value && typeof value === 'object' && !Array.isArray(value)) {
       if (!target[key] || typeof target[key] !== 'object' || Array.isArray(target[key])) target[key] = {}
       mergePatch(target[key], value)

@@ -13,6 +13,7 @@
  * 期间内容来自预览源，渲染时统一加「预告」标注，见 `buildPreviewSections()`。
  */
 import { readRawByPath, syntheticPath } from './HesperidesRepository.js'
+import { stripTagsToHtml } from '../components/sanitize.js'
 import { parseDataTime } from './ChallengeVersion.js'
 
 /**
@@ -42,9 +43,8 @@ const MAX_EXTRA_PERIODS = 3
 /** 去标签 + 截断 */
 function plain (value) {
   if (value === null || value === undefined) return ''
-  const text = String(value)
-    .replace(/<br\s*\/?>/gi, '；')
-    .replace(/<[^>]+>/g, '')
+  const text = stripTagsToHtml(String(value)
+    .replace(/<br\s*\/?>/gi, '；'))
     .replace(/\s+/g, ' ')
     .trim()
   return text.length > TEXT_MAX ? `${text.slice(0, TEXT_MAX)}…` : text

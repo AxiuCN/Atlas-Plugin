@@ -7,6 +7,7 @@ import { mergeRefineLevels } from './refine.js'
 import { aggregateMats, sortMatItems } from '../materials.js'
 import { getZZZItemName, getZZZItemIcon } from '../../../model/itemIndex/zzz.js'
 import { zzzRankLabel } from '../../constants.js'
+import { stripTags } from '../../sanitize.js'
 
 /** 音擎满级等级与满星级（数据 level 键 0~60、stars 键 0~5） */
 const ZZZ_MAX_WEAPON_LEVEL = 60
@@ -63,7 +64,7 @@ function _maxRandProperty (detail) {
  */
 function realText (text) {
   const s = cleanMarkup(text || '')
-  return /[\u4e00-\u9fa5A-Za-z0-9]/.test(s.replace(/<[^>]*>/g, '')) ? s : ''
+  return /[\u4e00-\u9fa5A-Za-z0-9]/.test(stripTags(s)) ? s : ''
 }
 
 /**

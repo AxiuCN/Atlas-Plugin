@@ -8,6 +8,8 @@
  * 这是「简单统一模板」阶段：先保证能看、能验证数据对不对，后续再按玩法做专用版式。
  */
 
+import { stripTagsToHtml } from './sanitize.js'
+
 /** 会被当作"列表"渲染的字段（按优先级） */
 const LIST_KEYS = ['Floors', 'Stages', 'Levels', 'Chambers', 'Modes', 'Waves', 'Rounds']
 
@@ -23,9 +25,8 @@ const MAX_ITEMS = 20
 /** 去标签 + 截断 */
 function plain (value) {
   if (value === null || value === undefined) return ''
-  const text = String(value)
-    .replace(/<br\s*\/?>/gi, '；')
-    .replace(/<[^>]+>/g, '')
+  const text = stripTagsToHtml(String(value)
+    .replace(/<br\s*\/?>/gi, '；'))
     .replace(/\s+/g, ' ')
     .trim()
   return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}…` : text

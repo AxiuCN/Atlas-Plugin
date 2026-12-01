@@ -26,34 +26,29 @@ import { HESPERIDES_DIR } from '../../model/Hesperides.js'
 import { getMonsterEntry } from '../../model/monsterIndex/index.js'
 import { getPageRecords } from '../../model/AtlasService.js'
 import { loadRecord } from '../../model/AtlasRepository.js'
+import { stripTagsToHtml } from '../sanitize.js'
 
 const TEXT_MAX = 140
 
 /** 去标签 + 压空白 + 截断（保留可读性，不保留上游 HTML 注记） */
 export function plain (value, max = TEXT_MAX) {
   if (value === null || value === undefined) return ''
-  const text = String(value)
+  const text = stripTagsToHtml(String(value)
     .replace(/<br\s*\/?>/gi, '；')
     .replace(/[。！？]；/g, (m) => m[0])
-    .replace(/；+/g, '；')
-    .replace(/<[^>]+>/g, '')
+    .replace(/；+/g, '；'))
     .replace(/\\[nr]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
   return text.length > max ? `${text.slice(0, max)}…` : text
 }
 
-/** HTML 转义（`rich()` 自己产标签，正文一律先转义再拼） */
-const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' }
-const escapeHtml = (text) => String(text ?? '').replace(/[&<>]/g, (char) => ESCAPES[char])
-
 /** 单段文本清洗：换行压成中文分号、去标签、压空白（`rich()` 与 `plain()` 共用口径） */
 function cleanText (value) {
-  return String(value ?? '')
+  return stripTagsToHtml(String(value ?? '')
     .replace(/<br\s*\/?>/gi, '；')
     .replace(/[。！？]；/g, (matched) => matched[0])
-    .replace(/；+/g, '；')
-    .replace(/<[^>]+>/g, '')
+    .replace(/；+/g, '；'))
     .replace(/\\[nr]/g, ' ')
     .replace(/\s+/g, ' ')
 }
@@ -125,8 +120,9 @@ export function rich (value, max = TEXT_MAX, options = {}) {
     kept[0].text = kept[0].text.replace(/^\s+/, '')
     kept[kept.length - 1].text = kept[kept.length - 1].text.replace(/\s+$/, '')
   }
+  // cleanText 已做 HTML 转义，这里只拼标签，不能再转义一次
   const html = kept
-    .map((segment) => (segment.highlight ? `<span class="hl">${escapeHtml(segment.text)}</span>` : escapeHtml(segment.text)))
+    .map((segment) => (segment.highlight ? `<span class="hl">${segment.text}</span>` : segment.text))
     .join('')
   return truncated ? `${html}…` : html
 }

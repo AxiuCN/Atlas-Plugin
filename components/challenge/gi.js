@@ -4,6 +4,7 @@
  * 版面仿玉璃站：怪物不单独成段，只作为「这一间 / 这一关 / 这张牌」里的战斗卡出现；
  * 卡内再按「研究 / 官方解释」分块（小标题独立成行，不占左列）。
  */
+import { stripTags } from '../sanitize.js'
 import { giCurveValue } from '../../model/monsterIndex/curve.js'
 import { listMonsterEntries } from '../../model/monsterIndex/index.js'
 import {
@@ -518,7 +519,7 @@ export function gensriStygianView (record, raw) {
 }
 /** 优势/劣势里的角色标签（去掉内联 `<img>` 后按 `|` 拆开） */
 function roleChips (text) {
-  return String(text ?? '').replace(/<[^>]*>/g, '').split('|').map((item) => item.trim()).filter(Boolean)
+  return stripTags(text).split('|').map((item) => item.trim()).filter(Boolean)
 }
 
 /** `75s` / `75秒` / `75 s` → `75 秒`（限时统一中文单位） */

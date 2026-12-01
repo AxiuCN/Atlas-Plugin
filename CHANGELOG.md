@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.4
+
+**安全清洗加固（code scanning 清零）**
+
+- **多字符清洗**：新增 `components/sanitize.js`——`stripTags()` 反复去标签直到稳定（处理 `<scr<script>ipt>` 这类嵌套残留）、`stripTagsToHtml()` 去标签后统一转义、`sanitizeInlineHtml()` 只放行受控 span/wbr 且丢弃属性注入与未知 class；`cleanMarkup()` 改用它收尾，`plain` / `cleanText` / `formatValue` / `cleanDisplayName` / `roleChips` 等统一接入，修复 10 条 `js/incomplete-multi-character-sanitization`。
+- **原型污染**：`mergePatch()` 跳过 `__proto__` / `constructor` / `prototype`，修复 `js/prototype-pollution-utility`。
+- 回归：新增 `sanitize` 套件（嵌套标签、属性注入、未知 class、原型污染、正常合并、`HP<50%` 仍保留尖括号语义）；删除未使用的 `cleanForRender` / `cleanText`。
+
 ## 1.7.3
 
 **绝区零稀有度展示补「级」**

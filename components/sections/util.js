@@ -5,6 +5,7 @@
  */
 import { patchImageUrl, imageGameFolder } from '../patch.js'
 import { assetUrl, iconByAssetName } from '../../model/ItemAssets.js'
+import { sanitizeInlineHtml } from '../sanitize.js'
 
 // 元素/命途中文映射定义在 components/constants.js（索引层同样需要，避免循环依赖）
 export { elementLabel, hsrLabel } from '../constants.js'
@@ -235,7 +236,7 @@ export function normalizeInlineColor (color) {
  */
 export function cleanMarkup (str) {
   if (!str) return ''
-  return String(str)
+  const converted = String(str)
     .replace(/\\n/g, '\n')
     .replace(/\{RUBY_B#[^}]*}/g, '')
     .replace(/\{RUBY_E#}/g, '')
@@ -244,45 +245,13 @@ export function cleanMarkup (str) {
       const hex = normalizeInlineColor(color)
       return hex ? `<span style="color:${hex}">${inner}</span>` : inner
     })
-    .replace(/<span style="color:([^"]+)"([^>]*)>/g, (m, color, rest) => {
+    .replace(/<span style="color:([^"]+)"[^>]*>/g, (m, color) => {
       const hex = normalizeInlineColor(color)
-      return hex ? `<span style="color:${hex}"${rest}>` : `<span${rest}>`
+      return hex ? `<span style="color:${hex}">` : ''
     })
     .replace(/<u>([\s\S]*?)<\/u>/g, '<span class="kw">$1</span>')
     .replace(/<i>([\s\S]*?)<\/i>/g, '<span class="note">$1</span>')
-    .replace(/<(?!\/?span\b|\/?wbr\b)[^>]*>/g, '')
-    .trim()
-}
-
-/**
- * 渲染用清洗（旧路径）：保留任意 HTML 标签，仅转 <color>
- * 保留供故事/语音等已确定无其它标签的字段使用
- */
-export function cleanForRender (str) {
-  if (!str) return ''
-  return String(str)
-    .replace(/\\n/g, '\n')
-    .replace(/\{RUBY_B#[^}]*}/g, '')
-    .replace(/\{RUBY_E#}/g, '')
-    .replace(/<color=([^>]+)>([\s\S]*?)<\/color>/g, (m, color, inner) => {
-      return `<span style="color:${color}">${inner}</span>`
-    })
-    .trim()
-}
-
-/**
- * 清理 HTML、RUBY 标记、LINK 占位符、换行符（纯文本场景）
- * 描述类字段请用 cleanMarkup()（保留官方高亮）；本函数用于确需无标签纯文本的字段
- */
-export function cleanText (str) {
-  if (!str) return ''
-  return String(str)
-    .replace(/\\n/g, '\n')
-    .replace(/\{RUBY_B#[^}]*}/g, '')
-    .replace(/\{RUBY_E#}/g, '')
-    .replace(/\{LINK#[^}]*}/g, '')
-    .replace(/<[^>]+>/g, '')
-    .trim()
+  return sanitizeInlineHtml(converted).trim()
 }
 
 /** 技能类型标签 */
