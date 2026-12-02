@@ -103,11 +103,11 @@ export function clearPatchCache () {
   mapPatchCache = undefined
 }
 
-/** 不允许写进对象的键（原型污染防线；补丁文件来自仓库，仍按不可信输入处理） */
-const FORBIDDEN_PATCH_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
-
 /**
  * 深合并补丁到目标对象：对象递归合并、数组整体替换、标量覆盖；`_patch` 元数据与危险键跳过
+ *
+ * 原型污染防线按 CodeQL 推荐写法：只处理补丁的自有属性，并**字面量**拦截
+ * `__proto__` / `constructor` / `prototype`（Set 白名单不会被静态分析识别为 sanitizer）。
  * @param {object} target - 被合并对象（原地修改）
  * @param {object} patch - 补丁对象
  * @returns {object} target
@@ -115,9 +115,12 @@ const FORBIDDEN_PATCH_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 export function mergePatch (target, patch) {
   if (!target || typeof target !== 'object' || !patch || typeof patch !== 'object' || Array.isArray(patch)) return target
   for (const [key, value] of Object.entries(patch)) {
-    if (key === '_patch' || FORBIDDEN_PATCH_KEYS.has(key)) continue
+    if (!Object.prototype.hasOwnProperty.call(patch, key)) continue
+    if (key === '_patch') continue
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue
+    const current = Object.prototype.hasOwnProperty.call(target, key) ? target[key] : undefined
     if (value && typeof value === 'object' && !Array.isArray(value)) {
-      if (!target[key] || typeof target[key] !== 'object' || Array.isArray(target[key])) target[key] = {}
+      if (!current || typeof current !== 'object' || Array.isArray(current)) target[key] = {}
       mergePatch(target[key], value)
     } else {
       target[key] = value
