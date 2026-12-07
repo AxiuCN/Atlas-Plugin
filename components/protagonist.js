@@ -24,6 +24,15 @@ const PROTAGONIST = {
 const FAMILY_SHORT = { 奇偶: '偶' }
 
 /**
+ * 搜索折叠用的旅行者写法
+ *
+ * Atlas 的数据里只有「旅行者」条目（含 16 个形态），而 miao 把 空 / 荧 当作独立角色
+ * （20000000 / 10000005 / 10000007）。所以这些写法只在 Atlas 的搜索变体层折叠到
+ * 「旅行者」，**不写进共享别名表**，避免改掉 miao 的规范名。
+ */
+export const TRAVELER_FOLD_NAMES = ['空', '荧', '男主', '女主', '男主角', '女主角']
+
+/**
  * 形态族名：主角占位名换可读名，其余去掉末尾性别标记（奇偶·男性 → 奇偶）
  * @param {string} gameId - gi/hsr/zzz
  * @param {string} name - 条目名

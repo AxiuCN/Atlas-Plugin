@@ -28,7 +28,7 @@
 
 | 套件 | 覆盖 | 前置 |
 |------|------|------|
-| `alias-loader.test.mjs` | 别名层（**数据无关**）：`normalizeForMatch` 六种间隔号归一、键幂等、`{value,game,source}` 形状、按游戏过滤与过滤缓存、`buildKeywordVariants` 双向展开、高来源覆盖低来源（临时自定义 YAML 后回退）、reload 换新与 watcher 幂等、`aliasVersion` 与缓存失效一致性、对外门面 `modules/aliasApi.js` 的返回形状与只读契约、**专武索引**（官名/别名/全名闭包、修饰词过滤、简写「专」补全、未登记为空、按游戏过滤）、**专武简写派生**（`X专武`→`X专` 兄弟键不变量、对外 API 可解析）、**套装别名补读**（gs `setAlias` 错字/非子串/带「套」别名、sr `aliasCfg` 属性套与简称、跨游戏同名隔离） | 无（只读文件） |
+| `alias-loader.test.mjs` | 别名层（**数据无关**）：`normalizeForMatch` 六种间隔号归一、键幂等、`{value,game,source,canonical,type}` 形状、按游戏过滤与过滤缓存、`buildKeywordVariants` 双向展开、高来源覆盖低来源（临时自定义 YAML 后回退）、reload 换新与 watcher 幂等、`aliasVersion` 与缓存失效一致性、对外门面 `modules/aliasApi.js` 的返回形状与只读契约、**专武索引**（官名/别名/全名闭包、修饰词过滤、简写「专」补全、未登记为空、按游戏过滤）、**规范名/类型/旅行者折叠**（枪主→旅行者、空不被折叠、type 过滤辰砂/猎人、自定义别名抑制折叠）、**专武简写派生**（`X专武`→`X专` 兄弟键不变量、对外 API 可解析）、**套装别名补读**（gs `setAlias` 错字/非子串/带「套」别名、sr `aliasCfg` 属性套与简称、跨游戏同名隔离） | 无（只读文件） |
 | `variant-family.test.mjs` | 形态族（旅行者/奇偶/开拓者/三月七）、同名折叠、重名条目 id 别名合并、`resolveEntryPageKey` | 图鉴数据 |
 | `suffix-routing.test.mjs` | 子视图 / 页面类型 / 泛用「套」/ 专武（含简写「专」）后缀的消费与放行、面板与协议端指令（`sl` / `napcat`）的黑名单放行（101 例，含 miao 面板换装放行、专武落点渲染比对与别名+修饰词、未命中文案区分、套装别名落点） | 图鉴数据 |
 | `character-stories.test.mjs` | 角色故事 / 语音子视图：原神语音出图且只出语音段、星铁/绝区零语音放行、星铁角色故事放行、原神故事视图只出「故事」段、绝区零故事/资料视图含简介+信赖等级+他人印象、其它游戏资料视图不混入伙伴档案 | 图鉴数据 |

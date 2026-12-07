@@ -10,19 +10,22 @@
  *   快照随 `getAliasVersion()` 重建。确需长期持有派生数据时，用它自己的缓存 + `getAliasVersion()` 比对失效。
  * - **永不抛错**：非法入参返回空结构；读取失败只 `logger.warn`，不中断调用方。
  *
- * 消费方注意：别名表是**双向注册**的（标准名 ↔ 别名互为键），表本身不记录方向，故 `resolveAlias()`
- * 返回的是「对侧候选名」而不是「标准名」；需要区分标准名时，由消费者结合自己的数据源裁决
- * （Atlas 走 `buildKeywordVariants` → 索引评分；ProfileImg 走它的图库目录存在性）。
+ * 消费方注意：别名表是**双向注册**的（标准名 ↔ 别名互为键），`resolveAlias()` 返回「对侧候选名」；
+ * 需要**规范名**时用 `resolveCanonical()`（契约 v2 起条目记录方向、类型与来源）。
+ * `resolveCanonical` 只读表，不做 Atlas 的搜索折叠（如 空/荧 → 旅行者），折叠只在
+ * `buildKeywordVariants` 里发生。
  */
 import {
   loadAliasMap,
   buildKeywordVariants,
   getAliasVersion as readAliasVersion,
-  normalizeForMatch
+  normalizeForMatch,
+  normalizeAliasType,
+  resolveCanonical as resolveCanonicalRaw
 } from '../model/AliasLoader.js'
 
 /** 门面契约版本：形状发生不兼容变化时 +1（与别名表版本 `getAliasVersion()` 无关） */
-export const ALIAS_API_VERSION = 1
+export const ALIAS_API_VERSION = 2
 
 /** 游戏 ID → 中文名（与 AliasLoader / components/constants 的命名一致） */
 const GAME_NAMES = { gi: '原神', hsr: '星铁', zzz: '绝区零' }
@@ -96,7 +99,13 @@ function freezeSnapshot (sourceMap) {
   const copy = new Map()
   for (const [key, list] of sourceMap) {
     copy.set(key, Object.freeze(list.map(item =>
-      Object.freeze({ value: item.value, game: item.game, source: item.source }))))
+      Object.freeze({
+        value: item.value,
+        game: item.game,
+        source: item.source,
+        canonical: item.canonical,
+        type: item.type
+      }))))
   }
   return new ReadonlyAliasMap(copy)
 }
@@ -142,17 +151,38 @@ export function getAliasMap (gameId) {
  * 消费者需自行判断哪个是标准名（见文件头说明）。
  * @param {string} name - 用户输入的名字（内部按 `normalizeForMatch` 归一后再查）
  * @param {string} [gameId] - gi/hsr/zzz；缺省不按游戏过滤
+ * @param {{type?: string}} [options] - type 只返回该类型的条目（character / weapon / artifact，兼容 char）
  * @returns {{ key: string, candidates: string[], primary: string|null }}
  *          key = 归一化后的查表键；candidates = 去重后的对侧名称；primary = 第一条（无命中为 null）
  */
-export function resolveAlias (name, gameId) {
+export function resolveAlias (name, gameId, options = {}) {
   return safe(() => {
     const key = normalizeForMatch(name)
     if (!key) return { key: '', candidates: [], primary: null }
-    const list = loadAliasMap(GAME_NAMES[gameId] ? gameId : undefined).get(key) || []
+    const wantType = normalizeAliasType(options?.type)
+    const list = (loadAliasMap(GAME_NAMES[gameId] ? gameId : undefined).get(key) || [])
+      .filter(item => !wantType || item.type === wantType)
     const candidates = [...new Set(list.map(item => item.value).filter(Boolean))]
     return { key, candidates, primary: candidates[0] || null }
   }, { key: '', candidates: [], primary: null }, 'resolveAlias')
+}
+
+/**
+ * 解析名字的规范名（方向明确）
+ *
+ * 与 `resolveAlias` 的区别：`resolveAlias` 给「对侧候选」，本函数给「它属于哪个标准名」。
+ * 只读共享别名表，不做 Atlas 的旅行者搜索折叠；`type` 不匹配时 canonical 为 null。
+ * @param {string} name - 用户输入
+ * @param {string} [gameId] - gi/hsr/zzz
+ * @param {{type?: string}} [options] - character / weapon / artifact（兼容 char）
+ * @returns {{ key: string, canonical: string|null, type: string|null, origin: string|null, source: number|null }}
+ */
+export function resolveCanonical (name, gameId, options = {}) {
+  return safe(
+    () => resolveCanonicalRaw(name, GAME_NAMES[gameId] ? gameId : undefined, options),
+    { key: '', canonical: null, type: null, origin: null, source: null },
+    'resolveCanonical'
+  )
 }
 
 /**

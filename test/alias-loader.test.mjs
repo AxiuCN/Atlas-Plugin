@@ -1,7 +1,7 @@
 // 别名层回归（**数据无关**：不需要图鉴数据，只需要本仓库自带的 resources/alias + 可选的 miao/ZZZ 预设）
 //   钉住 model/AliasLoader.js 的对外语义（含版本号 / 过滤缓存 / 归一化补全后的行为）：
 //     ① 归一化：normalizeForMatch 去空格/六种间隔号/括号/引号 + 小写；normalizeKeyword 去前缀与「图鉴」
-//     ② 表性质：键为归一化形态且不含间隔号、条目带 {value,game,source}、Atlas 预设层生效
+//     ② 表性质：键为归一化形态且不含间隔号、条目带 {value,game,source,canonical,type}、Atlas 预设层生效
 //     ③ 按游戏过滤：只留本游戏与通用条目；全量表与过滤表不同引用；同 gameId 命中缓存
 //     ④ buildKeywordVariants 双向展开 + game 过滤 + 去重
 //     ⑤ 覆盖语义：高来源替换低来源（用临时自定义 YAML，跑完回退）
@@ -227,7 +227,7 @@ check('全量表与过滤表版本同源（无独立计数）', getAliasVersion(
  *  H. 对外门面 modules/aliasApi.js（③）
  * ============================================================ */
 console.log('\n=== H. 对外门面 contract ===')
-check('契约版本 = 1', aliasApi.ALIAS_API_VERSION === 1, String(aliasApi.ALIAS_API_VERSION))
+check('契约版本 = 2', aliasApi.ALIAS_API_VERSION === 2, String(aliasApi.ALIAS_API_VERSION))
 
 const apiFull = aliasApi.getAliasMap()
 check('getAliasMap() 返回副本（不是内部表）', apiFull !== loadAliasMap() && apiFull.size === loadAliasMap().size)
@@ -379,5 +379,31 @@ const fullKeys = [...loadAliasMap().keys()].filter(k => k.endsWith('专武'))
 const missingShort = fullKeys.filter(k => !loadAliasMap().has(k.slice(0, -2) + '专'))
 check('不变量：每个「X专武」都有「X专」兄弟键', fullKeys.length > 0 && missingShort.length === 0,
   `${fullKeys.length} 个专武键 / 缺 ${missingShort.length}`)
+
+/* ============================================================
+ *  L. 规范名 / 类型 / 旅行者折叠
+ * ============================================================ */
+console.log('\n=== L. 规范名与类型 ===')
+const canon = (name, opts) => aliasApi.resolveCanonical(name, 'gi', opts)
+const gunner = canon('枪主', { type: 'character' })
+check('枪主 → 旅行者（Atlas 独有写法）', gunner.canonical === '旅行者', JSON.stringify(gunner))
+check('枪主 的来源/类型：preset / character', gunner.origin === 'preset' && gunner.type === 'character', JSON.stringify(gunner))
+check('枪主 在表里是普通别名（resolveAlias 可见）',
+  aliasApi.resolveAlias('枪主', 'gi').candidates.includes('旅行者'))
+check('未命中返回空 canonical', canon('绝对不存在的名字').canonical === null)
+check('类型过滤：辰砂 不是角色', canon('辰砂', { type: 'character' }).canonical === null,
+  JSON.stringify(canon('辰砂', { type: 'character' })))
+check('类型过滤：猎人 是角色（→ 阿罗夏）', canon('猎人', { type: 'character' }).canonical === '阿罗夏',
+  JSON.stringify(canon('猎人', { type: 'character' })))
+const travelerCanon = canon('空')
+check('空 的规范名不被折叠成旅行者（miao 在则为 空）', travelerCanon.canonical !== '旅行者',
+  JSON.stringify(travelerCanon))
+check('buildKeywordVariants 仍把 空 折叠到旅行者（Atlas 搜索层）',
+  buildKeywordVariants('空', loadAliasMap('gi'), '原神').some(v => v.raw === '旅行者'))
+check('自定义别名存在时不追加旅行者',
+  !buildKeywordVariants('空', new Map([['空', [{ value: '胡桃', game: '原神', source: 3, canonical: '胡桃', type: 'character' }]]]), '原神')
+    .some(v => v.raw === '旅行者'))
+check('枪主 的折叠不依赖旅行者搜索：表里直接给 旅行者',
+  buildKeywordVariants('枪主', loadAliasMap('gi'), '原神').some(v => v.raw === '旅行者'))
 
 finish()

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import YAML from 'yaml'
 import { SIGNATURE_SUFFIX, SIGNATURE_SHORT_SUFFIX } from '../components/constants.js'
+import { TRAVELER_FOLD_NAMES } from '../components/protagonist.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const pluginRoot = path.resolve(__dirname, '..')
@@ -78,6 +79,29 @@ export function normalizeForMatch (value) {
     .toLowerCase()
 }
 
+/** 搜索折叠用的旅行者键（归一化后），仅影响 buildKeywordVariants，不改共享表 */
+const TRAVELER_FOLD_KEYS = new Set(TRAVELER_FOLD_NAMES.map(normalizeForMatch))
+
+/** 别名类型：character / weapon / artifact（来源分不出类型时为 null） */
+export const ALIAS_TYPES = Object.freeze({ CHARACTER: 'character', WEAPON: 'weapon', ARTIFACT: 'artifact' })
+
+/**
+ * 类型入参归一化（兼容 char）
+ * @param {string} [type]
+ * @returns {'character'|'weapon'|'artifact'|null}
+ */
+export function normalizeAliasType (type) {
+  const text = String(type || '').toLowerCase()
+  if (text === 'char' || text === 'character') return ALIAS_TYPES.CHARACTER
+  if (text === 'weapon') return ALIAS_TYPES.WEAPON
+  if (text === 'artifact') return ALIAS_TYPES.ARTIFACT
+  return null
+}
+
+/** 来源编号 → 对外 origin */
+const ORIGIN_BY_SOURCE = { 0: 'upstream', 1: 'miao-custom', 2: 'preset', 3: 'custom' }
+function originOf (source) { return ORIGIN_BY_SOURCE[source] || 'unknown' }
+
 /**
  * 标准化搜索关键词（去前缀 + trim）
  * @param {string} value
@@ -141,7 +165,7 @@ function buildAliasMap () {
     try {
       const exports = readJsAliasExports(file.path, file.exports)
       for (const name of file.exports) {
-        addAliasObject(aliases, exports[name], file.game, 0)
+        addAliasObject(aliases, exports[name], file.game, 0, file.type)
       }
     } catch {
       // 正则回退也失败 → 跳过该文件
@@ -214,7 +238,7 @@ function addAliasYamlDir (aliases, baseDir, source) {
     for (const file of files) {
       try {
         const obj = YAML.parse(fs.readFileSync(path.join(gameDir, file), 'utf8')) || {}
-        addAliasObject(aliases, obj, gameName, source)
+        addAliasObject(aliases, obj, gameName, source, normalizeAliasType(file.replace(/\.ya?ml$/i, '')))
       } catch (err) {
         logger?.warn(`[Atlas] 别名文件解析失败，已跳过: ${path.join(gameDir, file)} — ${err.message}`)
       }
@@ -248,12 +272,12 @@ function miaoAliasFiles () {
   const files = []
   for (const base of miaoPluginRoots()) {
     files.push(
-      { path: path.join(base, 'resources', 'meta-gs', 'character', 'alias.js'), exports: ['alias'], game: '原神' },
-      { path: path.join(base, 'resources', 'meta-gs', 'weapon', 'alias.js'), exports: ['alias', 'abbr', 'aliasCfg'], game: '原神' },
-      { path: path.join(base, 'resources', 'meta-gs', 'artifact', 'alias.js'), exports: ['alias', 'setAbbr', 'setAlias'], game: '原神' },
-      { path: path.join(base, 'resources', 'meta-sr', 'character', 'alias.js'), exports: ['alias'], game: '星铁' },
-      { path: path.join(base, 'resources', 'meta-sr', 'weapon', 'alias.js'), exports: ['alias', 'abbr', 'aliasCfg'], game: '星铁' },
-      { path: path.join(base, 'resources', 'meta-sr', 'artifact', 'alias.js'), exports: ['alias', 'setAbbr', 'aliasCfg', 'artiAbbr', 'artiSetAbbr'], game: '星铁' }
+      { path: path.join(base, 'resources', 'meta-gs', 'character', 'alias.js'), exports: ['alias'], game: '原神', type: ALIAS_TYPES.CHARACTER },
+      { path: path.join(base, 'resources', 'meta-gs', 'weapon', 'alias.js'), exports: ['alias', 'abbr', 'aliasCfg'], game: '原神', type: ALIAS_TYPES.WEAPON },
+      { path: path.join(base, 'resources', 'meta-gs', 'artifact', 'alias.js'), exports: ['alias', 'setAbbr', 'setAlias'], game: '原神', type: ALIAS_TYPES.ARTIFACT },
+      { path: path.join(base, 'resources', 'meta-sr', 'character', 'alias.js'), exports: ['alias'], game: '星铁', type: ALIAS_TYPES.CHARACTER },
+      { path: path.join(base, 'resources', 'meta-sr', 'weapon', 'alias.js'), exports: ['alias', 'abbr', 'aliasCfg'], game: '星铁', type: ALIAS_TYPES.WEAPON },
+      { path: path.join(base, 'resources', 'meta-sr', 'artifact', 'alias.js'), exports: ['alias', 'setAbbr', 'aliasCfg', 'artiAbbr', 'artiSetAbbr'], game: '星铁', type: ALIAS_TYPES.ARTIFACT }
     )
   }
   return uniqueExistingFiles(files)
@@ -296,7 +320,7 @@ function addAliasCfgFile (map, file, game, source) {
       const canonical = String(match[1]).trim()
       const aliases = String(match[2]).split(/[,，]/).map(t => String(t).trim()).filter(Boolean)
       if (!canonical || aliases.length === 0) continue
-      addAliasPair(map, canonical, aliases, game, source)
+      addAliasPair(map, canonical, aliases, game, source, ALIAS_TYPES.CHARACTER)
     } catch {
       // 坏行跳过，不影响其他行
     }
@@ -497,10 +521,10 @@ function readYamlAliasObject (file) {
  * @param {string} game - 中文游戏名
  * @param {number} source - 来源优先级（高者覆盖低者同游戏项）
  */
-function addAliasObject (map, object, game = '', source = 0) {
+function addAliasObject (map, object, game = '', source = 0, type = null) {
   if (!object || typeof object !== 'object') return
   for (const [canonical, aliases] of Object.entries(object)) {
-    addAliasPair(map, canonical, aliases, game, source)
+    addAliasPair(map, canonical, aliases, game, source, type)
   }
 }
 
@@ -514,14 +538,14 @@ function addAliasObject (map, object, game = '', source = 0) {
  * @param {string} game - 中文游戏名
  * @param {number} source - 来源优先级（高者覆盖低者同游戏项）
  */
-function addAliasPair (map, canonical, aliases, game = '', source = 0) {
+function addAliasPair (map, canonical, aliases, game = '', source = 0, type = null) {
   const values = Array.isArray(aliases) ? aliases : String(aliases || '').split(/[,，]/)
   for (const alias of values) {
     const aliasText = String(alias || '').trim()
     const canonicalText = String(canonical || '').trim()
     if (!aliasText || !canonicalText || aliasText === canonicalText) continue
-    addAliasValue(map, canonicalText, aliasText, game, source)
-    addAliasValue(map, aliasText, canonicalText, game, source)
+    addAliasValue(map, canonicalText, aliasText, game, source, canonicalText, type)
+    addAliasValue(map, aliasText, canonicalText, game, source, canonicalText, type)
   }
 }
 
@@ -536,21 +560,26 @@ function addAliasPair (map, canonical, aliases, game = '', source = 0) {
  * @param {string} game - 中文游戏名
  * @param {number} source - 来源优先级（高者覆盖低者同游戏项）
  */
-function addAliasValue (map, key, value, game = '', source = 0) {
+function addAliasValue (map, key, value, game = '', source = 0, canonical = '', type = null) {
   const normalized = normalizeForMatch(key)
   if (!normalized) return
   const list = map.get(normalized) || []
 
-  // 相同 (value, game) 已存在 → 更新来源优先级（同源或低→高时）
+  // 相同 (value, game) 已存在 → 只更新来源优先级（同源或低→高时）
   const existing = list.find(item => item.value === value && item.game === game)
   if (existing) {
-    if (source > existing.source) existing.source = source
+    if (source > existing.source) {
+      existing.source = source
+      if (canonical) existing.canonical = canonical
+      if (type) existing.type = type
+    }
     return
   }
 
   // 同游戏同 key 已有其他 value：
   // - 新来源 > 旧来源 → 替换（清除该 game 旧项，高优先级覆盖低优先级）
-  // - 新来源 <= 旧来源（同来源跨文件或多 canonical 引用同一别名）→ 共存追加
+  // - 新来源 <= 旧来源（同来源跨文件或多 canonical 引用同一别名）→ 保留先写入项
+  //   （上游同源重名如「厨师」，Atlas 不做仲裁，交给上游）
   if (list.some(item => item.game === game)) {
     const maxSource = Math.max(...list.filter(item => item.game === game).map(item => item.source))
     if (source > maxSource) {
@@ -562,7 +591,7 @@ function addAliasValue (map, key, value, game = '', source = 0) {
     }
   }
 
-  list.push({ value, game, source })
+  list.push({ value, game, source, canonical: canonical || normalized, type: type || null })
   map.set(normalized, list)
 }
 
@@ -588,11 +617,48 @@ export function buildKeywordVariants (keyword, aliases = new Map(), game = '') {
     }
   }
 
+  // 旅行者折叠：Atlas 数据里只有「旅行者」条目，而 miao 把 空/荧 当独立角色，
+  // 所以折叠只发生在**搜索变体**层；共享表的 resolveCanonical() 不改写 空/荧。
+  // 有 Atlas 预设/自定义（source >= 2）时以用户配置为准，不再追加。
+  const hasExplicitAlias = aliasValues.some(item => item.source >= SOURCE_PRESET)
+  if (!hasExplicitAlias && game === '原神' &&
+      [...values].some(value => TRAVELER_FOLD_KEYS.has(normalizeForMatch(value)))) {
+    values.add('旅行者')
+  }
+
   return [...values].filter(Boolean).map(value => ({
     raw: value,
     key: normalizeForMatch(value),
     alias: value !== text
   }))
+}
+
+/**
+ * 解析一个名字的**规范名**（方向明确，和 resolveAlias 的“对侧候选”不同）
+ *
+ * - 表里查得到 → 返回条目的 canonical（标准名本身返回自身）；
+ * - 表里查不到 → canonical 为 null（不做旅行者折叠，折叠只在搜索变体层）；
+ * - 可选 type 过滤（character / weapon / artifact，兼容 char）：
+ *   类型不匹配时返回 null，避免把武器/圣遗物当角色名交给上层。
+ * @param {string} name - 用户输入
+ * @param {string} [gameId] - gi/hsr/zzz
+ * @param {{type?: string}} [options]
+ * @returns {{key: string, canonical: string|null, type: string|null, origin: string|null, source: number|null}}
+ */
+export function resolveCanonical (name, gameId, options = {}) {
+  const key = normalizeForMatch(name)
+  if (!key) return { key: '', canonical: null, type: null, origin: null, source: null }
+  const wantType = normalizeAliasType(options?.type)
+  const list = loadAliasMap(gameId && GAME_CN[gameId] ? gameId : undefined).get(key) || []
+  const entry = list.find(item => !wantType || item.type === wantType)
+  if (!entry) return { key, canonical: null, type: null, origin: null, source: null }
+  return {
+    key,
+    canonical: entry.canonical || entry.value,
+    type: entry.type || null,
+    origin: originOf(entry.source),
+    source: entry.source
+  }
 }
 
 /* ============================================================
@@ -646,7 +712,7 @@ function deriveSignatureShorts (aliases) {
   for (const [shortKey, list] of derived) {
     for (const item of list) {
       if (!item.value) continue
-      addAliasPair(aliases, item.value, shortKey, item.game, item.source)
+      addAliasPair(aliases, item.value, shortKey, item.game, item.source, ALIAS_TYPES.WEAPON)
     }
   }
   return derived.length
