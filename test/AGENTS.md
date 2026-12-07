@@ -37,6 +37,7 @@
 | `record-cache.test.mjs` | `loadRecord` LRU 上限、签名自愈、冻结诊断、缓存实例与现读现套补丁逐字一致 | 图鉴数据 |
 | `text-cache.test.mjs` | 全文兜底文本缓存：二次查询 0 读盘、`reloadIndex` 作废、单条 mtime 自愈、结果不变 | 图鉴数据 |
 | `cache-reload.test.mjs` | `reloadIndex()` 后各模块派生缓存（itemIndex / monsterIndex / LinkResolver / mapLoader）全部换新 | 图鉴数据 |
+| `ci-data-version.test.mjs` | CI 数据版本口径（**数据无关**）：`fetchedAt` / `status` 翻转不影响版本、`phaseVersions` 键顺序无关、记录数 / 图片字节 / 引擎 commit 变化会改版本、缺 `index.json` 不抛且 schema 记 0 | 无（临时目录） |
 | `startup-lifecycle.test.mjs` | 启动编排契约：已同步只重建一次 / 子模块切换后重建 / sync 与 reload 异常都不阻断（注入假依赖） | 无（数据无关） |
 | `reload-contract.test.mjs` | reload 契约：临时补丁驱动的行为级验证（未 reload 不生效 → reload 后生效 → 可逆）+ 消费侧换新 + 幂等 | 图鉴数据 |
 | `scrape-lock.test.mjs` | 抓取锁（Hesperides `data/_scraping.lock`）：活跃锁拒绝并带 `busy` 标记（可与真失败区分）/ 僵尸锁与过期锁清理（`isScraping()` 对毫秒与 ISO 两种 `time` 同口径）/ 有任务在跑时 `checkAndUpdate` 与 `runDiffScrape` 立即返回 `busy`（不重试、不降级）/ 8 进程竞争下「`wx` 原子创建」恰好 1 个成功 | 图鉴数据 |

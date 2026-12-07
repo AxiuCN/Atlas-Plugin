@@ -1,0 +1,73 @@
+name: Atlas CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  resolve:
+    name: Resolve data cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      key: ${{ steps.cache.outputs.key }}
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          check-latest: true
+
+      - name: Read engine schema
+        id: schema
+        shell: bash
+        run: |
+          schema=$(node -e "import('./tool/Hesperides/Hesperides/src/schema/index.mjs').then(m => console.log(m.SCHEMA_VERSION))")
+          if [ -z "$schema" ]; then
+            echo "::error::读不到引擎 SCHEMA_VERSION"
+            exit 1
+          fi
+          echo "schema=$schema" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve cache key
+        id: cache
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "[data-cache] fork PR：不恢复抓取数据"
+            echo "key=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          key=$(node ci/resolve-data-cache.mjs --schema "${{ steps.schema.outputs.schema }}" --ref "refs/heads/$DEFAULT_BRANCH")
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+  ci:
+    name: CI
+    needs: resolve
+    uses: AxiuCN/Yunzai-Plugin-CI/.github/workflows/plugin-ci.yml@main
+    with:
+      submodules: true
+      data-cache-key: ${{ needs.resolve.outputs.key }}
+      data-cache-path: tool/Hesperides/Hesperides/data

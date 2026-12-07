@@ -41,6 +41,7 @@ Atlas-Plugin — TRSS-Yunzai v3 多游戏图鉴查询插件（原神 `#` / 星�
 | 本地补丁层、别名系统、版本更新记录 | [`docs/数据-路由补丁与别名.md`](docs/数据-路由补丁与别名.md) |
 | 别名对外 API 与其它插件接入指南（本插件即别名基础设施） | [`docs/别名接入文档.md`](docs/别名接入文档.md) |
 | 回归套件的命令、前置、规范 | [`docs/测试.md`](docs/测试.md) |
+| CI 与数据缓存：两个 workflow、缓存 key、保留与失败语义 | [`docs/CI.md`](docs/CI.md) |
 | 套件清单与逐套覆盖 | [`test/AGENTS.md`](test/AGENTS.md)（进入 `test/` 时自动加载）、[`test/README.md`](test/README.md) |
 | 待办、ATLAS 审计登记、长期观察项 | [`docs/待办与规划.md`](docs/待办与规划.md) |
 | 盘符、部署机、本机工作区（**不入库**） | `docs/private/`（新克隆上不存在） |

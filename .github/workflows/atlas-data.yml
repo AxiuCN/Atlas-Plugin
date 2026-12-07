@@ -1,0 +1,192 @@
+name: Atlas Data Cache
+
+on:
+  schedule:
+    # 北京 10:13，错开上游 18~20 点更新高峰与引擎自身的日监控
+    - cron: '13 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - .gitmodules
+      - tool/Hesperides/Hesperides
+
+concurrency:
+  group: atlas-data
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # 相对插件目录；缓存恢复/保存/回写都用这一个字符串
+  DATA_DIR: tool/Hesperides/Hesperides/data
+
+jobs:
+  select:
+    name: Select runner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      id: ${{ steps.pick.outputs.id }}
+      os: ${{ steps.pick.outputs.os }}
+      node: ${{ steps.pick.outputs.node }}
+    steps:
+      - name: Rotate through six combos
+        id: pick
+        shell: bash
+        run: |
+          id=$(( ${{ github.run_number }} % 6 ))
+          case "$id" in
+            0) os=ubuntu-latest;  node=24 ;;
+            1) os=ubuntu-latest;  node=26 ;;
+            2) os=windows-latest; node=24 ;;
+            3) os=windows-latest; node=26 ;;
+            4) os=macos-latest;   node=24 ;;
+            5) os=macos-latest;   node=26 ;;
+          esac
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "os=$os" >> "$GITHUB_OUTPUT"
+          echo "node=$node" >> "$GITHUB_OUTPUT"
+
+  scrape:
+    name: Scrape ${{ needs.select.outputs.os }} / node${{ needs.select.outputs.node }}
+    needs: select
+    permissions:
+      contents: read
+      actions: write
+    # 缓存按分支作用域：只在默认分支写，feature branch 写的缓存别的分支看不到
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ${{ needs.select.outputs.os }}
+    timeout-minutes: 150
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@v7
+        with:
+          path: plugin
+          submodules: true
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ needs.select.outputs.node }}
+          check-latest: true
+
+      - name: Setup pnpm
+        shell: bash
+        run: npm install -g pnpm
+
+      - name: Read engine schema
+        id: schema
+        shell: bash
+        run: |
+          schema=$(node -e "import('./plugin/tool/Hesperides/Hesperides/src/schema/index.mjs').then(m => console.log(m.SCHEMA_VERSION))")
+          if [ -z "$schema" ]; then
+            echo "::error::读不到引擎 SCHEMA_VERSION"
+            exit 1
+          fi
+          echo "schema=$schema" >> "$GITHUB_OUTPUT"
+
+      - name: Read engine commit
+        id: engine
+        shell: bash
+        run: echo "commit=$(git -C plugin/tool/Hesperides/Hesperides rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore data cache
+        id: restore
+        uses: actions/cache/restore@v6
+        with:
+          # 与 Save 逐字一致；"plugin/." 也算另一个路径，不能出现
+          path: plugin/${{ env.DATA_DIR }}
+          key: atlas-data-v1-${{ steps.schema.outputs.schema }}-probe-${{ github.run_id }}
+          restore-keys: atlas-data-v1-${{ steps.schema.outputs.schema }}-
+          # 与 Save 一致；否则 Windows 侧多一个 "windows-only" 盐，三平台命中不了
+          enableCrossOsArchive: true
+
+      - name: Checkout CI harness
+        uses: actions/checkout@v7
+        with:
+          repository: AxiuCN/Yunzai-Plugin-CI
+          ref: main
+          path: .ci-harness
+          persist-credentials: false
+
+      - name: Scrape and verify
+        shell: bash
+        env:
+          CI_ENGINE_COMMIT: ${{ steps.engine.outputs.commit }}
+          CI_RESTORE_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+          CI_PLATFORMS: ${{ needs.select.outputs.os }}
+        run: |
+          node .ci-harness/runner/cli.mjs data \
+            --plugin-dir "$GITHUB_WORKSPACE/plugin" \
+            --profile ci/profile.data.mjs \
+            --script ci/scrape.mjs \
+            --data-path "$DATA_DIR" \
+            --work-dir "$RUNNER_TEMP/atlas-data-work" \
+            --timeout 140 \
+            --keep
+
+      - name: Read data version
+        id: meta
+        shell: bash
+        run: |
+          node -e '
+          const fs = require("fs");
+          const meta = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/atlas-data-version.json", "utf8"));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, "key=atlas-data-v1-" + meta.schema + "-" + meta.version + "\n");
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, "changed=" + String(meta.changed) + "\n");
+          '
+
+      - name: Save data cache
+        id: save
+        if: steps.meta.outputs.changed == 'true' || steps.restore.outputs.cache-matched-key == ''
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          # 与 Restore 逐字一致（runner 已按 --data-path 回写到 checkout）
+          path: plugin/${{ env.DATA_DIR }}
+          key: ${{ steps.meta.outputs.key }}
+          enableCrossOsArchive: true
+
+      - name: Cache save warning
+        if: steps.save.outcome == 'failure'
+        shell: bash
+        run: echo "::warning::数据缓存保存失败（可能是同 key 已存在）；旧缓存仍然可用"
+
+      - name: Prune old data caches
+        if: always()
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          node plugin/ci/prune-caches.mjs \
+            --prefix "atlas-data-v1-${{ steps.schema.outputs.schema }}-" \
+            --ref "refs/heads/$DEFAULT_BRANCH" \
+            --keep 2
+
+      - name: Step summary
+        if: always()
+        shell: bash
+        run: cat "$RUNNER_TEMP/atlas-data-summary.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: atlas-data-${{ needs.select.outputs.os }}-node${{ needs.select.outputs.node }}
+          path: |
+            ${{ runner.temp }}/atlas-data-work/logs
+            ${{ runner.temp }}/atlas-data-version.json
+            ${{ runner.temp }}/atlas-data-summary.md
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Cleanup
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/atlas-data-work"
