@@ -62,7 +62,7 @@ export function buildGIArtifact (list, detail, meta) {
     const piece = (key, slot, p) => ({
       name: `${slot} · ${p.name}`,
       desc: cleanMarkup(p.desc || ''),
-      icon: imgUrl(images, `detail.parts.${key}.icon`)
+      icon: imgUrl(images, `detail.parts.${key}.icon`, meta?.gameId)
     })
     const pieces = GI_ARTIFACT_SLOTS
       .filter(([key]) => parts[key]?.name)

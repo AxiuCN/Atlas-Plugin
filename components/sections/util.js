@@ -15,13 +15,14 @@ export { elementLabel, hsrLabel } from '../constants.js'
  * 插件图片补丁（resources/patch/gallery/）优先，用于补缺图与覆盖错图
  * @param {Array} images — record.meta.images
  * @param {string} fieldPath — 如 "detail.skills.0.promote.0.icon"
+ * @param {string} [gameId] — 记录所属游戏；整条记录全是占位图时用它兜底补丁目录
  * @returns {string} file:// URL，查不到返回空串
  */
-export function imgUrl (images, fieldPath) {
+export function imgUrl (images, fieldPath, gameId = '') {
   if (!images || !Array.isArray(images)) return ''
   const img = images.find(i => i.fieldPath === fieldPath)
   if (!img) return ''
-  const patch = patchImageUrl(imageGameFolder(img, images), img.originalValue)
+  const patch = patchImageUrl(imageGameFolder(img, images) || gameId, img.originalValue)
   if (patch) return patch
   return assetUrl(img.localPath)
 }

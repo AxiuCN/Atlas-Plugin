@@ -44,6 +44,7 @@
 | `render-scale.test.mjs` | `renderScale` 端到端：模板 zoom 注入 + 1 与 1.5 输出尺寸成比例 + 配置按原字节还原 | 图鉴数据 + 浏览器 |
 | `weapon-refine.test.mjs` | 精炼/叠影/音擎天赋合并的合成用例 + 全量 512 条往返无损 | 图鉴数据 |
 | `patches.test.mjs` | 补丁结构 / `_patch.upstream` 与上游一致 / 圣遗物补丁覆盖与误伤 / map 索引补丁 | 图鉴数据 |
+| `patch-gallery.test.mjs` | 图片补丁（**数据无关 + 真实产物**）：补丁文件是 webp；整条记录全是占位图时按 `meta.gameId` 兜底命中补丁；15004 四个部件使用补丁图 | Hesperides 产物（缺失则跳记录断言） |
 | `status-page.test.mjs` | `#图鉴状态` 状态页：真实 `buildStatusData()` + art-template 渲染一次，各游戏版本行齐全、**版本判定行**与 `parseVersionBadge` 一致且不带游戏名前缀、「引擎 · 数据库」卡（Hesperides 版本 / schema / 索引生成 / 抓取状态 / 四源页数·条目数，**只有 failed 算异常**）、图片统计恒等式（总数 = 已下载 + 占位图 + 缺失）与缺失数渲染 | 图鉴数据 |
 | `challenge-spec.test.mjs` | 期修饰（**`parsePeriodSpec` 纯函数 + 真实 `handleQuery` 端到端**）：月份/版本（含 `a`/`b` 与缺 `b` 回落 `a`）/本期·上期·下期的前缀解析、非法前缀不误判（`202613`、`2026`、`4星武器`）、选期（月份命中与未命中文案、本期未开放时上期=最近已开期/下期=最早未开期、无更晚期回 `no-next`、未知版本与空版本区间的文案）、端到端 `#202001深渊`（未命中）/`#99.9深渊`（不支持）/`#7.0深渊` 与 `#7.0b深渊`（出图）/`#本期深渊`（出图或未开放）/`#深渊`（无期修饰行为不变）、**期标识**（`formatPeriodLabel` 含期号/版本/起止、估算标推定、空期空串）与模板渲染（`challenge.html` 把 `periodLine` 渲染进 hero 且无残留 `{{`） | 图鉴数据 |
 | `submodules.test.mjs` | 子模块同步（`model/Submodules.js`，注入 runner）：`.gitmodules` 路径解析（url 不误当 path）、登记校验（未登记的子模块不同步、没有 `.gitmodules` 不跑 git）、提交未变回 skipped 且 `updated` 为空、提交变化时指出变化路径、失败透传 stderr、HEAD 读取容错 | 无（只读文件） |
