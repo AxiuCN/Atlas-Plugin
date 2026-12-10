@@ -12,6 +12,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   mod,
   checker,
@@ -224,7 +225,7 @@ if (!imageSample) {
   const url = resolveRecordImage(record)
   check('resolveRecordImage 给出 file:// 地址', url.startsWith('file://'))
   check('图片落在 Hesperides 产物目录', decodeURIComponent(url).replace(/\\/g, '/').includes('/tool/Hesperides/Hesperides/data/images/'))
-  const abs = decodeURIComponent(new URL(url).pathname).replace(/^\//, '')
+  const abs = fileURLToPath(url)
   check('图片文件真实存在且非空', fs.existsSync(abs) && fs.statSync(abs).size > 0)
 }
 

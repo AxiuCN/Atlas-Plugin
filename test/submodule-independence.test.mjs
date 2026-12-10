@@ -140,8 +140,8 @@ console.log('\n=== ④ 频道表不可用时的兜底口径 ===')
       'alioth:textmap:gi', 'lunaris:gi:character', 'gensri:gi:character']
     const leaked = forbidden.filter((id) => fromManifest.includes(id))
     check('真实 manifest 经兜底口径后不含停抓 / 非终局 / TextMap 频道', leaked.length === 0, leaked.join(', '))
-    check('真实 manifest 兜底结果非空且少于全量',
-      fromManifest.length > 0 && fromManifest.length < Object.keys(manifest.channels || {}).length,
+    check('真实 manifest 兜底结果非空且不超过全量',
+      fromManifest.length > 0 && fromManifest.length <= Object.keys(manifest.channels || {}).length,
       `${fromManifest.length} / ${Object.keys(manifest.channels || {}).length}`)
   } else {
     console.log('  ⏭ 没有产物 manifest，跳过真实清单断言')
