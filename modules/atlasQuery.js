@@ -3,7 +3,7 @@
  *
  * 未来若更换搜索方式，只需替换此模块，不影响 components/queryUtils.js 的数据构建器。
  */
-import { search, getPageRecords, loadRecord } from '../model/AtlasService.js'
+import { AtlasIndexUnavailableError, search, getPageRecords, loadRecord } from '../model/AtlasService.js'
 import { parsePeriodSpec } from '../model/ChallengePeriod.js'
 import { getHesperidesPeriods } from '../model/Hesperides.js'
 import { handleHesperidesChallenge } from './challengeHesperides.js'
@@ -193,6 +193,18 @@ export async function handleSpecialQuery (e, gameId, result, periodSpec = null) 
   return false
 }
 
+async function replyQueryImage (e, tpl, data) {
+  const img = await renderAtlas(tpl, data, { imgType: 'jpeg' })
+  if (img) {
+    await e.reply(img)
+  } else {
+    // 多条命中也可能渲染首条详情，按实际模板和展示名提示。
+    const name = tpl === 'list' ? '列表' : data.name || data.recordName
+    await e.reply(`[Atlas] ${name ? name + ' 的' : ''}图片暂时生成不了，请稍后再试`)
+  }
+  return true
+}
+
 /**
  * 统一查询入口（供 apps 层调用）
  * @param {object} e - Runtime 实例
@@ -288,10 +300,7 @@ export async function handleQuery (e, gameId, keyword) {
         const effectiveSubView = (entry.pageKey === 'character') ? subView : null
         const data = buildDetailData(gameId, { ...entry, record, subView: effectiveSubView })
         const tpl = selectTemplate(result)
-        const img = await renderAtlas(tpl, data, { imgType: 'jpeg' })
-        if (img) await e.reply(img)
-        else await e.reply(`[Atlas] ${data.recordName} 的图片暂时生成不了，请稍后再试`)
-        return true
+        return await replyQueryImage(e, tpl, data)
       }
 
       case 'list': {
@@ -310,10 +319,7 @@ export async function handleQuery (e, gameId, keyword) {
         } else {
           data = buildListData(gameId, result)
         }
-        const img = await renderAtlas(tpl, data, { imgType: 'jpeg' })
-        if (img) await e.reply(img)
-        else await e.reply(`[Atlas] ${data.recordName || '列表'} 的图片暂时生成不了，请稍后再试`)
-        return true
+        return await replyQueryImage(e, tpl, data)
       }
 
       case 'special':
@@ -323,6 +329,8 @@ export async function handleQuery (e, gameId, keyword) {
         return false
     }
   } catch (err) {
+    // 没有索引时不能确认命中，交给后续插件处理（例如喵喵的角色圣遗物命令）。
+    if (err instanceof AtlasIndexUnavailableError) return false
     logger?.error('[Atlas] 查询出错:', err)
     await e.reply(QUERY_ERROR_REPLY)
     return true
