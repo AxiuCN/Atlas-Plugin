@@ -3,7 +3,7 @@
  *
  * 未来若更换搜索方式，只需替换此模块，不影响 components/queryUtils.js 的数据构建器。
  */
-import { search, getPageRecords, loadRecord } from '../model/AtlasService.js'
+import { AtlasIndexUnavailableError, search, getPageRecords, loadRecord } from '../model/AtlasService.js'
 import { parsePeriodSpec } from '../model/ChallengePeriod.js'
 import { getHesperidesPeriods } from '../model/Hesperides.js'
 import { handleHesperidesChallenge } from './challengeHesperides.js'
@@ -329,6 +329,8 @@ export async function handleQuery (e, gameId, keyword) {
         return false
     }
   } catch (err) {
+    // 没有索引时不能确认命中，交给后续插件处理（例如喵喵的角色圣遗物命令）。
+    if (err instanceof AtlasIndexUnavailableError) return false
     logger?.error('[Atlas] 查询出错:', err)
     await e.reply(QUERY_ERROR_REPLY)
     return true

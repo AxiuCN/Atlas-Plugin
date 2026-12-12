@@ -100,6 +100,9 @@ const SOURCE_RANK = { name: 0, fulltext: 1, file: 2 }
  *  索引构建
  * ============================================================ */
 
+/** 启动与初始化需要报告缺少数据，通用消息路由则应让行。 */
+export class AtlasIndexUnavailableError extends Error {}
+
 /**
  * 读取 Hesperides 产物并构建搜索索引
  * 只在首次调用时加载，后续使用缓存
@@ -113,7 +116,7 @@ function ensureIndex () {
   // 单一数据源：索引只由 Hesperides 产物合成（不再读旧后端 map.json，也没有按页回退）
   mapCache = getHesperidesMap()
   if (!mapCache) {
-    throw new Error('Hesperides 图鉴数据不可用（产物缺失 / schema 不兼容 / 无可索引页），请先执行 #图鉴初始化')
+    throw new AtlasIndexUnavailableError('Hesperides 图鉴数据不可用（产物缺失 / schema 不兼容 / 无可索引页），请先执行 #图鉴初始化')
   }
 
   const { pages, records } = countIndex(mapCache)
