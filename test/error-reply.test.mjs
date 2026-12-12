@@ -55,4 +55,32 @@ for (const kw of ['胡桃', '班尼特天赋', '绝缘之旗印圣遗物']) {
   check(`#${kw}：未误报「查询出错」`, !/查询出错/.test(text), `return=${ret} reply=${text.replace(/\n/g, ' ').slice(0, 40)}`)
 }
 
+console.log('\n=== ④ 角色详情截图失败时仍显示角色名 ===')
+const { getPageRecords, search } = await import(mod('model/AtlasService.js'))
+const { default: puppeteer } = await import(mod('../../lib/puppeteer/puppeteer.js'))
+const screenshot = puppeteer.screenshot
+try {
+  let rendered
+  puppeteer.screenshot = async (tpl, data) => {
+    rendered = data
+    return false
+  }
+  const roles = getPageRecords('gi', 'character')
+  for (const [type, suffix] of [['exact', ''], ['list', '天赋']]) {
+    const role = roles.find(({ name }) => {
+      const hit = search('gi', name)
+      return hit.type === type && hit.results[0].pageKey === 'character'
+    })
+    check(`${type}：找到角色样本`, !!role)
+    if (!role) continue
+    rendered = null
+    const e = mkEvent()
+    await handleQuery(e, 'gi', role.name + suffix)
+    const text = textOf(e)
+    check(`${type}：失败回复使用实际出图的角色名`,
+      rendered?.name && text.includes(`${rendered.name} 的图片暂时生成不了`) && !LEAKY.test(text), text)
+  }
+} finally {
+  puppeteer.screenshot = screenshot
+}
 finish()
