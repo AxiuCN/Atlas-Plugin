@@ -70,4 +70,5 @@ jobs:
     with:
       submodules: true
       data-cache-key: ${{ needs.resolve.outputs.key }}
-      data-cache-path: tool/Hesperides/Hesperides/data
+      # key 为空（无缓存 / fork PR）时 path 也必须留空：模板要求两项同时配置或同时留空
+      data-cache-path: ${{ needs.resolve.outputs.key != '' && 'tool/Hesperides/Hesperides/data' || '' }}
