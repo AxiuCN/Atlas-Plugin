@@ -49,14 +49,13 @@ for (let i = 0; i < files.length; i++) {
   const name = files[i].replace('.js', '')
   if (ret[i].status === 'fulfilled') {
     apps[name] = ret[i].value[Object.keys(ret[i].value)[0]]
-    logger?.info(`[Atlas] 载入: ${name}`)
   } else {
     logger?.error(`[Atlas] 载入失败: ${logger?.red?.(name) || name}`)
     logger?.error(ret[i].reason)
   }
 }
 
-logger?.info('[Atlas] 载入完成')
+logger?.info(`[Atlas] 已载入 ${Object.keys(apps).length} 个模块`)
 logger?.info('----Atlas-Plugin----')
 
 export { apps }

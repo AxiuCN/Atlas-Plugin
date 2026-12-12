@@ -14,6 +14,14 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+// 旧版公共 CI 没有 CI_FORK_PR。仅允许外部 PR 在缺少图鉴缓存时按约定运行。
+export function isForkPR () {
+  if (process.env.CI_FORK_PR !== undefined) return process.env.CI_FORK_PR === 'true'
+  if (process.env.GITHUB_EVENT_NAME !== 'pull_request' || !process.env.GITHUB_EVENT_PATH) return false
+  const { pull_request: pr } = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
+  return Boolean(pr?.head.repo && pr.head.repo.full_name !== pr.base.repo.full_name)
+}
+
 /** 套件目录 */
 export const testDir = path.dirname(fileURLToPath(import.meta.url))
 /** 插件根目录 */

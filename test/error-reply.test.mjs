@@ -3,7 +3,7 @@
 //   ② 细节仍写进日志（logger.error 收到完整 err）
 //   ③ 不同内部异常给出同一句文案（不向外区分）
 //   ④ 正常查询不受影响（不会误报「查询出错」）
-// 注：正常查询一档在本机渲染器不可用时回「渲染失败」，属环境行为，断言只看「未误报查询出错」
+// 注：正常查询一档在本机渲染器不可用时提示图片暂时无法生成，属环境行为，断言只看「未误报查询出错」
 import { mod, requireAtlasData, checker, installFrameworkStubs, logs } from './_helper.mjs'
 
 installFrameworkStubs()
@@ -18,7 +18,7 @@ const mkEvent = () => {
 }
 
 /** 不该出现在群聊文案里的东西：异常名、绝对路径、文件名、内部标识 */
-const LEAKY = /(TypeError|ReferenceError|Error:|is not a function|undefined|ENOENT|\\|\/|\.json|\.js|map\.json|nanoka|Atlas-Plugin|at file:)/
+const LEAKY = /(TypeError|ReferenceError|Error:|is not a function|undefined|ENOENT|\\|\/|\.json|\.js|map\.json|nanoka|查看日志|渲染失败|Atlas-Plugin|at file:)/
 const textOf = (e) => e.replies.map(r => (typeof r === 'string' ? r : '[非文本]')).join('\n')
 
 console.log('=== ① 内部异常 → 只给通用提示 ===')

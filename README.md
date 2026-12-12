@@ -17,6 +17,8 @@ pnpm install --filter=Atlas-Plugin
 
 ## 使用
 
+与 miao-plugin 共存时，单发 `#钟离` 可能由喵喵角色卡处理。查图鉴请发 `#钟离图鉴`，查天赋请发 `#钟离天赋`。
+
 三款游戏用不同前缀：
 
 | 前缀 | 游戏 | 示例 |
@@ -36,7 +38,8 @@ pnpm install --filter=Atlas-Plugin
 | `#图鉴初始化` | master | 同步子模块并全量抓取（后台异步，完成后通知主人） |
 | `#图鉴强制初始化` | master | 跳过完整性检查，强制重新全量抓取 |
 | `#图鉴更新` | master | 增量更新（后台异步），完成后发一张带「本次更新」卡片的状态图 |
-| `#图鉴状态` / `#图鉴版本` | 所有人 | 各游戏版本（含测试服解析）、引擎与数据库状态、条目数与图片统计 |
+| `#图鉴状态` / `#图鉴版本` | 所有人 | 各游戏版本与收录情况，主人还能查看数据库及图片统计 |
+| `#版本更新记录` / `#版本新增内容` | 所有人 | 查看更新与新增条目，可带星铁或绝区零前缀 |
 | `#图鉴帮助` | 所有人 | 可用指令一览 |
 | `#图鉴别名设置` / `删除` / `列表` | 可配 | 自定义别名管理 |
 
@@ -74,6 +77,7 @@ node src/cli.mjs --export                                     # 只重建 index.
 |------|------|
 | `getAliasMap(gameId?)` | 整表只读视图（按版本缓存） |
 | `resolveAlias(name, gameId?)` | 名字 → 候选 `{ key, candidates, primary }` |
+| `resolveCanonical(name, gameId, options?)` | 将别名解析为规范名，保留匹配方向和来源 |
 | `expandKeyword(keyword, gameId?)` | 关键词 → 检索变体 |
 | `getAliasVersion()` / `getAliasStatus()` | 表版本号 / 统计 |
 

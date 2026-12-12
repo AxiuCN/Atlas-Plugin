@@ -195,7 +195,7 @@
   </div>
   {{/if}}
 
-  {{if !images || images.total == 0}}
+  {{if images && images.total == 0}}
   <div class="status-meta">图片尚未下载，请使用 #图鉴初始化 执行首次抓取</div>
   {{/if}}
 

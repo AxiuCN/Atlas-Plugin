@@ -61,7 +61,7 @@ export class AtlasUpdateLog extends plugin {
   async sendNewContent (e, gameId) {
     const data = loadNewContent(gameId)
     if (!data) {
-      await e.reply('[Atlas] 暂无版本新增内容（执行 #图鉴更新 后生成）')
+      await e.reply(e.isMaster ? '[图鉴] 暂无版本新增内容，请执行 #图鉴更新' : '[图鉴] 暂无版本新增内容')
       return true
     }
     await e.reply(formatNewContent(data, { gameName: gameNameOf(gameId) }))
@@ -78,7 +78,7 @@ export class AtlasUpdateLog extends plugin {
     const data = loadVersionDiff(gameId)
 
     if (!data) {
-      await e.reply(`[Atlas] 暂无${gameNameOf(gameId)}版本更新记录，执行 #图鉴更新 后自动生成`)
+      await e.reply(`[图鉴] 暂无${gameNameOf(gameId)}版本更新记录${e.isMaster ? '，请执行 #图鉴更新' : ''}`)
       return true
     }
 
