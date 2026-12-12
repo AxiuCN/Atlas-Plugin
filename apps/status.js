@@ -21,15 +21,15 @@ export class AtlasStatus extends plugin {
    * #图鉴状态 / #图鉴版本 — 展示各游戏版本（含版本号解析）、引擎与各数据库状态、条目数、图片统计
    */
   async handleStatus (e) {
-    const data = buildStatusData()
+    const data = buildStatusData({ master: !!e.isMaster })
 
     if (!data) {
-      await e.reply('[Atlas] 图鉴数据未初始化，请主人使用 #图鉴初始化 完成数据准备')
+      await e.reply(e.isMaster ? '[图鉴] 数据未初始化，请使用 #图鉴初始化' : '[图鉴] 资料还没准备好，请稍后再查')
       return true
     }
 
     try {
-      const img = await renderStatusImage()
+      const img = await renderStatusImage({ master: !!e.isMaster })
       if (img) {
         await e.reply(img)
       } else {

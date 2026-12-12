@@ -79,9 +79,7 @@ export async function handleHesperidesChallenge (e, gameId, result, hes, periodS
     : syntheticPath(gameId, hes.source, hes.page, period.id)
   const raw = readRawByPath(recordPath)
   if (!raw) {
-    await e.reply(isPreview
-      ? `[Atlas] ${result.pageTitle} 第 ${period.no} 期是预告数据，对应的 ${period.previewSource} 记录还没抓到，请执行 #图鉴更新`
-      : `[Atlas] ${result.pageTitle} 第 ${period.no} 期的数据文件缺失，请执行 #图鉴更新`)
+    await e.reply(`[图鉴] ${result.pageTitle} 第 ${period.no} 期资料还没准备好，请稍后再查${e.isMaster ? '，可使用 #图鉴更新' : ''}`)
     return true
   }
   // 视图层要的是插件记录（带 `meta.images`，图标按 fieldPath 取本地图）

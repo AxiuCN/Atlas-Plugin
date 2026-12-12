@@ -13,7 +13,7 @@ Atlas-Plugin — TRSS-Yunzai v3 多游戏图鉴查询插件（原神 `#` / 星�
 - **Bot 侧命令**：`cd app && node .`（前台）/ `node . dev`（开发模式）/ `node . stop`
 - **数据准备**：`#图鉴初始化`（同步子模块 → 全量抓取，后台异步；Hesperides 零依赖）；抓取范围 = **nanoka 全部页（gi 深渊/危战停抓）+ 玉璃终局 + 前瞻源 + 口径辅助页**（具体频道以 `runtimeChannelIds()` 为准），见 [`docs/数据源与后端.md`](docs/数据源与后端.md)
 
-> **迁移说明**：角色攻略模块已剥离至独立插件 [Meta-Plugin](https://github.com/Hyposelenia-Moon/Meta-Plugin)（1.1.0）——本插件不再收录攻略页、攻略数据仓库同步与 `codex.enabled` 配置。
+> **迁移说明**：角色攻略模块已剥离至独立插件 [Meta-Plugin](https://github.com/Hyposelenia-Moon/Meta-Plugin)——本插件不再收录攻略页、攻略数据仓库同步与 `codex.enabled` 配置。
 
 ### 快速参考
 

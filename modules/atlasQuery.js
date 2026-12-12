@@ -28,7 +28,7 @@ const PAGE_TYPE_ENTRIES = Object.entries(PAGE_TYPE_SUFFIXES)
  *
  * 异常信息里带服务器绝对路径、模块名等实现细节，只写日志；群里只给可操作的提示。
  */
-const QUERY_ERROR_REPLY = '[Atlas] 查询出错了，请稍后再试；若一直失败请让主人查看日志'
+const QUERY_ERROR_REPLY = '[图鉴] 查询出错了，请稍后再试。如果一直失败，请告诉机器人主人。'
 
 /**
  * 解析子视图/页面类型后缀
@@ -183,7 +183,7 @@ export async function handleSpecialQuery (e, gameId, result, periodSpec = null) 
     // 挑战页只有 Hesperides 一条路（期表 + 条目）；没有就是没有，不回退任何旧数据
     const hes = getHesperidesPeriods(gameId, result.pageKey)
     if (!hes) {
-      await e.reply(`[Atlas] ${result.pageTitle} 暂无数据，请执行 #图鉴初始化`)
+      await e.reply(`[图鉴] ${result.pageTitle} 资料还没准备好${e.isMaster ? '，请执行 #图鉴初始化' : '，请稍后再查'}`)
       return true
     }
     return handleHesperidesChallenge(e, gameId, result, hes, periodSpec)
@@ -281,7 +281,7 @@ export async function handleQuery (e, gameId, keyword) {
         const entry = result.results[0]
         const record = loadRecord(entry.filePath)
         if (!record) {
-          await e.reply(`[Atlas] ${entry.name} 的数据文件缺失，请执行数据抓取`)
+          await e.reply(`[图鉴] 暂时查不到 ${entry.name} 的资料，请稍后再查`)
           return true
         }
         // 子视图仅对角色有效
@@ -290,7 +290,7 @@ export async function handleQuery (e, gameId, keyword) {
         const tpl = selectTemplate(result)
         const img = await renderAtlas(tpl, data, { imgType: 'jpeg' })
         if (img) await e.reply(img)
-        else await e.reply(`[Atlas] ${data.recordName} — 渲染失败`)
+        else await e.reply(`[Atlas] ${data.recordName} 的图片暂时生成不了，请稍后再试`)
         return true
       }
 
@@ -312,7 +312,7 @@ export async function handleQuery (e, gameId, keyword) {
         }
         const img = await renderAtlas(tpl, data, { imgType: 'jpeg' })
         if (img) await e.reply(img)
-        else await e.reply(`[Atlas] ${data.recordName || '列表'} — 渲染失败`)
+        else await e.reply(`[Atlas] ${data.recordName || '列表'} 的图片暂时生成不了，请稍后再试`)
         return true
       }
 

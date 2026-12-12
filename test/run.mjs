@@ -7,12 +7,15 @@
  *   node test/run.mjs --list         # 只列清单
  *   pnpm test                        # package.json 里的快捷方式
  *
- * 退出码：有任一失败 → 1；全部通过或跳过 → 0
+ * 空集合、全部跳过、必测项未运行或断言失败时返回 1。
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { isForkPR } from './_helper.mjs'
+
+process.env.TZ = 'Asia/Shanghai'
 
 const testDir = path.dirname(fileURLToPath(import.meta.url))
 /** bot 根目录（app/）：子进程 cwd 用它，框架渲染后端按 cwd 解析 renderers/ 与 temp/ */
@@ -29,7 +32,7 @@ const files = fs.readdirSync(testDir)
 
 if (!files.length) {
   console.log(filter ? `没有匹配 --filter=${filter} 的套件` : 'test/ 下没有 *.test.mjs')
-  process.exit(0)
+  process.exit(1)
 }
 
 if (listOnly) {
@@ -68,4 +71,9 @@ for (const r of results) {
   console.log(`${state.padEnd(4)} ${r.file.padEnd(30)} ${r.summary || (r.skipped ? '（缺前置）' : `exit=${r.code}`)}`)
 }
 console.log(`\n共 ${results.length} 个套件：通过 ${results.filter(r => r.code === 0 && !r.skipped).length}｜跳过 ${results.filter(r => r.skipped).length}｜失败 ${failed}`)
-process.exit(failed ? 1 : 0)
+const skippedSuites = results.filter(r => r.skipped)
+const forkPR = isForkPR()
+const requiredMissing = process.env.CI === 'true' && skippedSuites.some(r =>
+  !forkPR || !/⏭ 跳过：(图鉴数据未就绪|图鉴数据未初始化|Hesperides 产物缺失)/.test(r.output))
+if (requiredMissing) console.error('CI 必需的图鉴数据、样本或浏览器未就绪。')
+process.exit(failed || requiredMissing || skippedSuites.length === results.length ? 1 : 0)

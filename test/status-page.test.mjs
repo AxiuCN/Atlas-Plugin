@@ -36,6 +36,12 @@ const html = template.render(tpl, {
   _res_path: pathToFileURL(path.join(pluginRoot, 'resources')).href
 })
 fs.writeFileSync(path.join(tmpDir, 'status-page.html'), html)
+const publicHtml = template.render(tpl, {
+  ...buildStatusData({ master: false }),
+  _res_path: pathToFileURL(path.join(pluginRoot, 'resources')).href
+})
+check('群友看到游戏和收录情况', real.games.every(game => publicHtml.includes(game.name)))
+check('普通状态页隐藏维护细节', !/引擎 · 数据库|产物 schema|图片资源|#图鉴初始化/.test(publicHtml))
 
 console.log('\n=== 状态页渲染 ===')
 check('渲染成功且无残留模板标记', html.includes('<html') && !html.includes('{{'))

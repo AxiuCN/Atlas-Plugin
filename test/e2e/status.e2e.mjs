@@ -1,5 +1,5 @@
 /**
- * 图鉴状态：有数据时出图（或渲染失败的文字兜底），无数据时明确回「未初始化」。
+ * 图鉴状态：有数据时出图，无数据时只提示普通群友稍后再查。
  * 数据是否就绪由框架目录里的产物判断，避免把「没恢复缓存」误判成插件坏了。
  */
 export const meta = { name: '图鉴状态' }
@@ -27,7 +27,7 @@ export default async function ({ peer, framework, log }) {
     if (!hasImage && !reply.text.includes('图鉴状态')) {
       throw new Error(`有数据时状态命令没有有效回复：${reply.text}`)
     }
-  } else if (!reply.text.includes('未初始化')) {
-    throw new Error(`无数据时应回「未初始化」，实际：${reply.text}`)
+  } else if (!reply.text.includes('资料还没准备好') || reply.text.includes('#图鉴初始化')) {
+    throw new Error(`无数据时应提示普通用户稍后再查：${reply.text}`)
   }
 }

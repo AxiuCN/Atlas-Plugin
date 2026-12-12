@@ -83,9 +83,9 @@ export function buildStatusData (extra = {}) {
 
   return {
     games,
-    engine,
-    databases,
-    images: status.images || { total: 0, downloaded: 0, placeholder: 0, missing: 0 },
+    engine: extra.master === false ? null : engine,
+    databases: extra.master === false ? [] : databases,
+    images: extra.master === false ? null : (status.images || { total: 0, downloaded: 0, placeholder: 0, missing: 0 }),
     fetchedAt,
     mode: status.mode || '',
     imageDownloads: status.imageDownloads,
