@@ -288,6 +288,17 @@ function ensureIndex () {
   }
 }
 
+/** 快捷入口只在目标游戏有可搜索的记录时抢占。补丁可能在 map 中补出没有有效记录的游戏。 */
+export function hasGameIndex (gameId) {
+  try {
+    ensureIndex()
+  } catch (err) {
+    if (err instanceof AtlasIndexUnavailableError) return false
+    throw err
+  }
+  return (indexCache.get(gameId)?.length ?? 0) > 0
+}
+
 /* ============================================================
  *  评分函数
  * ============================================================ */

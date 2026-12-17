@@ -11,6 +11,7 @@
  */
 import plugin from '../../../lib/plugins/plugin.js'
 import { handleQuery } from '../modules/atlasQuery.js'
+import { hasGameIndex } from '../model/AtlasService.js'
 import { SHORTCUT_SUFFIXES } from '../components/constants.js'
 import { isBlacklisted, isSlashMsg } from '../components/blacklist.js'
 
@@ -38,7 +39,7 @@ export class atlasShortcut extends plugin {
 
   /**
    * accept 阶段抢占 — loader 的 accept 循环按 priority 升序执行（atlasShortcut -99999
-   * 排最前），本方法命中后缀查询时返回 true：loader 第 251-252 行 break accept 循环，
+   * 排最前），命中后缀且该游戏有索引时才返回 true。此时 loader 会中断 accept 循环，
    * miao 的 accept（priority 50）不再执行；随后 rule 阶段照常匹配并完成实际处理与日志。
    * 黑名单 / /→# 转换消息按与 rule 内相同的条件放行（返回 false）。
    * @param {object} e - Runtime 实例
@@ -49,8 +50,11 @@ export class atlasShortcut extends plugin {
     if (isBlacklisted(e.msg)) return false
     // /→# 转换消息不作为图鉴查询：放行（与 rule 内一致）
     if (isSlashMsg(e)) return false
-    // 后缀判定与 rule 完全一致；框架已把 *xxx→#星铁xxx、%xxx→#绝区零xxx 转换到 # 前缀
-    return RULE_GI.test(e.msg) || RULE_HSR.test(e.msg) || RULE_ZZZ.test(e.msg)
+    // 先匹配后缀，避免普通消息触发索引加载。等到 rule 才放行已无法再调用 miao 的 accept。
+    if (RULE_GI.test(e.msg)) return hasGameIndex(this.parseHashShortcut(e.msg).gameId)
+    if (RULE_HSR.test(e.msg)) return hasGameIndex('hsr')
+    if (RULE_ZZZ.test(e.msg)) return hasGameIndex('zzz')
+    return false
   }
 
   /**
@@ -61,24 +65,21 @@ export class atlasShortcut extends plugin {
     return raw.replace(/图鉴$/, '').trim()
   }
 
+  // 框架可能把 *xxx、%xxx 转成 #星铁xxx、#绝区零xxx。accept 和 rule 必须认作同一游戏。
+  parseHashShortcut (msg) {
+    const keyword = this.stripSuffix(msg.slice(1).trim())
+    if (keyword.startsWith('星铁')) return { gameId: 'hsr', keyword: keyword.slice(2).trim() }
+    if (keyword.startsWith('绝区零')) return { gameId: 'zzz', keyword: keyword.slice(3).trim() }
+    return { gameId: 'gi', keyword }
+  }
+
   async shortcutGI (e) {
     // 黑名单命中：跳过不处理（返回 false 继续传递，不消费消息）
     if (isBlacklisted(e.msg)) return false
     // /→# 转换消息不作为图鉴查询：跳过（返回 false 继续传递）
     if (isSlashMsg(e)) return false
 
-    let keyword = this.stripSuffix(e.msg.replace(/^#/, '').trim())
-    let gameId = 'gi'
-
-    // 框架会将 *xxx → #星铁xxx、%xxx → #绝区零xxx
-    if (keyword.startsWith('星铁')) {
-      gameId = 'hsr'
-      keyword = keyword.replace(/^星铁/, '').trim()
-    } else if (keyword.startsWith('绝区零')) {
-      gameId = 'zzz'
-      keyword = keyword.replace(/^绝区零/, '').trim()
-    }
-
+    const { gameId, keyword } = this.parseHashShortcut(e.msg)
     return handleQuery(e, gameId, keyword)
   }
 
