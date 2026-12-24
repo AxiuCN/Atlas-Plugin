@@ -294,7 +294,7 @@ export const HSR_DAMAGE_CN = {
 export const HSR_PATH_CN = {
   Destruction: '毁灭', TheHunt: '巡猎', Erudition: '智识', Harmony: '同谐',
   Nihility: '虚无', Preservation: '存护', Abundance: '丰饶', Elation: '欢愉',
-  Remembrance: '记忆',
+  Remembrance: '记忆', Finality: '终末',
   // 数据源 base_type 职业码
   Rogue: '巡猎', Warrior: '毁灭', Mage: '智识', Knight: '存护',
   Priest: '丰饶', Warlock: '虚无', Shaman: '同谐', Memory: '记忆'

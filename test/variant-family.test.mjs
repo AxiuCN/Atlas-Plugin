@@ -7,6 +7,7 @@ installFrameworkStubs()
 requireAtlasData()
 
 const { search, getPageRecords, resolveEntryPageKey } = await import(mod('model/AtlasService.js'))
+const { getHesperidesPage, INDEX_SOURCE } = await import(mod('model/Hesperides.js'))
 const { check, finish } = checker()
 
 /** 关键词 → 期望首条（名字） */
@@ -32,6 +33,12 @@ console.log('\n=== ② 星铁形态族 ===')
 topIs('hsr', '开拓者', '开拓者·毁灭')
 topIs('hsr', '同谐主', '开拓者·同谐')
 topIs('hsr', '毁灭主', '开拓者·毁灭')
+// 旧快照没有终末形态。按上游角色 ID 判断，避免命途映射失效时跳过检索断言。
+const characters = getHesperidesPage('hsr', INDEX_SOURCE, 'character')
+if (characters.entries?.['8011'] || characters.entries?.['8012']) {
+  topIs('hsr', '终末主', '开拓者·终末')
+  topIs('hsr', '开拓者·终末', '开拓者·终末')
+}
 topIs('hsr', '三月七', '三月七·存护')
 topIs('hsr', '三月七巡猎', '三月七·巡猎')
 
